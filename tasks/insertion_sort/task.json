@@ -1,0 +1,8 @@
+{
+  "task_id": "insertion_sort_v1",
+  "prelude": "inductive Sorted : List Nat → Prop\n  | nil : Sorted []\n  | single (a : Nat) : Sorted [a]\n  | cons (a b : Nat) (l : List Nat) : a ≤ b → Sorted (b :: l) → Sorted (a :: b :: l)",
+  "statement": "∀ l : List Nat, Sorted (impl l) ∧ List.Perm (impl l) l",
+  "proof_name": "spec_holds",
+  "difficulty": 1.0,
+  "timeout_s": 60
+}

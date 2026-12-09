@@ -17,6 +17,5 @@
     }
   },
   "prelude": "",
-  "statement": "∀ n : Nat, impl n = @A@ * n + @B@ ∧ impl (n + 1) = impl n + @A@",
-  "solution": "def impl (n : Nat) : Nat := @A@ * n + @B@\n\ntheorem spec_holds : ∀ n : Nat, impl n = @A@ * n + @B@ ∧ impl (n + 1) = impl n + @A@ := by\n  intro n\n  refine ⟨rfl, ?_⟩\n  unfold impl\n  omega\n"
+  "statement": "∀ n : Nat, impl n = @A@ * n + @B@ ∧ impl (n + 1) = impl n + @A@"
 }

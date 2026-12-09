@@ -54,6 +54,10 @@ def _first_error(output: str) -> str:
 
 
 def verify(task: Task, hotkey: str, solution: str, lean_bin: str | None = None) -> Verdict:
+    if task.lang == "rust":
+        from lemma.verifier.verus_check import verify_rust
+
+        return verify_rust(task, hotkey, solution)
     policy = check_solution(solution, task.proof_name)
     if not policy.ok:
         return Verdict(hotkey, False, f"policy: {policy.reason}")

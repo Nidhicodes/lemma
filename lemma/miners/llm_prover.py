@@ -152,15 +152,24 @@ class ProverResult:
 
 
 def extract_lean(reply: str) -> str:
-    blocks = re.findall(r"```(?:lean4?|)\s*\n(.*?)```", reply, re.DOTALL)
+    blocks = re.findall(r"```(?:lean4?|rust|)\s*\n(.*?)```", reply, re.DOTALL)
     return (blocks[-1] if blocks else reply).strip() + "\n"
 
 
 def complete_block(reply: str) -> bool:
-    return re.search(r"```(?:lean4?|)\s*\n.*?```", reply, re.DOTALL) is not None
+    return re.search(r"```(?:lean4?|rust|)\s*\n.*?```", reply, re.DOTALL) is not None
+
+
+RUST_SYSTEM_PROMPT = """You write the body of a Rust function verified with Verus. The validator \
+owns the signature and its requires/ensures; your body is placed inside it. Write only the body: \
+no signature, no outer braces. Add loop invariants and `decreases` clauses where loops need \
+them. Never use assume, admit, attributes, unsafe, use, mod or macros. Avoid arithmetic that can \
+overflow. Reply with exactly one ```rust code block and nothing else."""
 
 
 def task_prompt(task: Task) -> str:
+    if task.lang == "rust":
+        return f"Function signature and spec:\n```rust\n{task.statement}\n```\nWrite the body.\n"
     return (
         f"Prelude (already in the file):\n```lean\n{task.prelude}\n```\n\n"
         f"Proof name: {task.proof_name}\n"
@@ -217,7 +226,8 @@ def prove(
     task: Task, model: ChatModel, max_attempts: int = 6, lean_bin: str | None = None,
     log_path: Path | None = None,
 ) -> ProverResult:
-    base = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": task_prompt(task)}]
+    system = RUST_SYSTEM_PROMPT if task.lang == "rust" else SYSTEM_PROMPT
+    base = [{"role": "system", "content": system}, {"role": "user", "content": task_prompt(task)}]
     messages = base
     result = ProverResult(None)
     for i in range(max_attempts):

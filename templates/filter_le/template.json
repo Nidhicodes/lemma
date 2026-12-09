@@ -1,0 +1,16 @@
+{
+  "base_id": "filter_le",
+  "kind": "composite",
+  "difficulty": 0.5,
+  "timeout_s": 60,
+  "pick": 3,
+  "params": {"K": {"range": [1, 99]}},
+  "prelude": "",
+  "properties": {
+    "bound": "∀ (l : List Nat) (x : Nat), x ∈ impl l → x ≤ @K@",
+    "shorter": "∀ l : List Nat, (impl l).length ≤ l.length",
+    "idem": "∀ l : List Nat, impl (impl l) = impl l",
+    "append": "∀ a b : List Nat, impl (a ++ b) = impl a ++ impl b",
+    "keep": "∀ (l : List Nat) (x : Nat), x ∈ l → x ≤ @K@ → x ∈ impl l"
+  }
+}

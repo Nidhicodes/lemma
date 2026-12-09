@@ -1,4 +1,5 @@
 """Validator and miners talking through a fake chain, with the real Lean kernel."""
+import hashlib
 import shutil
 
 import pytest
@@ -19,6 +20,7 @@ class FakeChain:
         self.neurons: list[MinerInfo] = []
         self.commitments: dict[str, ChainCommit] = {}
         self.weights_set: list[dict] = []
+        self.salt = "chain-a"
 
     def view(self, hotkey):
         return FakeView(self, hotkey)
@@ -30,6 +32,9 @@ class FakeView:
 
     def block(self):
         return self.c.now
+
+    def block_hash(self, number):
+        return "0x" + hashlib.sha256(f"{self.c.salt}|{number}".encode()).hexdigest()
 
     def miners(self):
         return list(self.c.neurons)
@@ -109,7 +114,7 @@ def test_independent_validators_set_identical_weights():
     for a, b in zip(reports1, reports2):
         assert a["weights"] == b["weights"] and a["task"] == b["task"]
     final = reports1[-1]["weights"]
-    assert final[1] > final[2] > 0 and 3 not in final   # earlier valid commit earns more; cheater nothing
+    assert final == {1: pytest.approx(1.0)}   # only the first valid proof is paid; cheater nothing
 
 
 @needs_lean
@@ -143,3 +148,15 @@ def test_unsolved_task_rolls_over_and_timeouts_cool_down():
     r1 = v.run_window(1)
     assert r1["notes"]["slow"].startswith("cooldown")
     assert r1["rollover"] == pytest.approx(1.5)
+
+
+def test_task_depends_on_block_hash_not_window_number():
+    templates = load_templates()
+    picks = set()
+    for salt in ("chain-a", "chain-b", "chain-c", "chain-d", "chain-e"):
+        chain, miners, v = build({"m": reference_solution}, [])
+        chain.salt = salt
+        miners["m"].templates = templates
+        chain.now = 5
+        picks.add(miners["m"].step())
+    assert len(picks) > 1   # same window number, different block hashes, different tasks

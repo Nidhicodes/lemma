@@ -11,6 +11,5 @@
     }
   },
   "prelude": "",
-  "statement": "impl [] = 0 ∧ (∀ (x : Nat) (xs : List Nat), impl (x :: xs) = min x @CAP@ + impl xs) ∧ ∀ l : List Nat, impl l ≤ @CAP@ * l.length",
-  "solution": "def impl : List Nat → Nat\n  | [] => 0\n  | x :: xs => min x @CAP@ + impl xs\n\ntheorem lm_bound (l : List Nat) : impl l ≤ @CAP@ * l.length := by\n  induction l with\n  | nil => simp [impl]\n  | cons x xs ih =>\n      simp only [impl, List.length_cons]\n      have : min x @CAP@ ≤ @CAP@ := Nat.min_le_right x @CAP@\n      rw [Nat.mul_succ]\n      omega\n\ntheorem spec_holds : impl [] = 0 ∧ (∀ (x : Nat) (xs : List Nat), impl (x :: xs) = min x @CAP@ + impl xs) ∧ ∀ l : List Nat, impl l ≤ @CAP@ * l.length :=\n  ⟨rfl, fun _ _ => rfl, lm_bound⟩\n"
+  "statement": "impl [] = 0 ∧ (∀ (x : Nat) (xs : List Nat), impl (x :: xs) = min x @CAP@ + impl xs) ∧ ∀ l : List Nat, impl l ≤ @CAP@ * l.length"
 }

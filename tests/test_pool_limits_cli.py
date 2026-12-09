@@ -5,7 +5,7 @@ import pytest
 from lemma.cli import validate_spec
 from lemma.limits import CheckBudget
 from lemma.tasks import (
-    instantiate, load_pool, load_templates, reference_solution, task_for_window, tier, window_pool,
+    instantiate, load_pool, load_templates, reference_solution, task_for_seed, tier, window_pool,
 )
 from lemma.verifier.lean_check import verify
 
@@ -18,8 +18,8 @@ def test_pool_has_every_tier():
 
 
 def test_schedule_is_deterministic_and_covers_pool():
-    assert task_for_window(POOL, 7) == task_for_window(POOL, 7)
-    assert {task_for_window(POOL, w).task_id for w in range(200)} == {t.task_id for t in POOL}
+    assert task_for_seed(POOL, "0xabc") == task_for_seed(POOL, "0xabc")
+    assert {task_for_seed(POOL, f"0x{w}").task_id for w in range(200)} == {t.task_id for t in POOL}
 
 
 @needs_lean
@@ -33,18 +33,18 @@ def test_every_task_has_a_verified_reference_solution(task):
 
 def test_templates_are_deterministic_and_vary_by_window():
     for t in load_templates():
-        assert instantiate(t, 5) == instantiate(t, 5)
-        assert len({instantiate(t, w).task_id for w in range(20)}) > 1
+        assert instantiate(t, "5") == instantiate(t, "5")
+        assert len({instantiate(t, str(w)).task_id for w in range(20)}) > 1
 
 
 def test_window_pool_adds_one_instance_per_template():
-    assert len(window_pool(3)) == len(POOL) + len(load_templates())
+    assert len(window_pool("3")) == len(POOL) + len(load_templates())
 
 
 @needs_lean
 @pytest.mark.parametrize("template", load_templates(), ids=lambda t: t["base_id"])
 def test_template_instances_have_verified_reference_solutions(template):
-    for seed in (0, 1):
+    for seed in ("0", "1"):
         task = instantiate(template, seed)
         v = verify(task, "ref", reference_solution(task))
         assert v.valid, v.detail

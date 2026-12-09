@@ -1,0 +1,8 @@
+{
+  "task_id": "order_status_v1",
+  "prelude": "inductive Status | created | paid | shipped | delivered | cancelled\n  deriving DecidableEq\n\ninductive Event | pay | ship | deliver | cancel\n  deriving DecidableEq",
+  "statement": "(∀ e, impl .delivered e = .delivered) ∧ (∀ e, impl .cancelled e = .cancelled) ∧ (∀ e, impl .created e ≠ .shipped) ∧ (∀ e, impl .created e ≠ .delivered) ∧ (∀ e, impl .shipped e ≠ .cancelled) ∧ impl .paid .ship = .shipped ∧ impl .created .pay = .paid",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

@@ -23,7 +23,8 @@ SPEC_FIELDS = {"task_id", "prelude", "statement"}
 
 def cmd_tasks(_: argparse.Namespace) -> int:
     for t in load_pool():
-        print(f"{tier(t):<7}{t.difficulty:>5}  {t.task_id:<20} {t.statement}")
+        stmt = " ".join(t.statement.split())
+        print(f"{tier(t):<7}{t.lang:<5}{t.task_id:<22} {stmt[:90]}")
     return 0
 
 
@@ -50,7 +51,12 @@ def validate_spec(data: dict) -> list[str]:
     problems = [f"missing field '{f}'" for f in sorted(SPEC_FIELDS - data.keys())]
     if problems:
         return problems
-    if "impl" not in strip_comments_and_strings(data["statement"]):
+    if data.get("lang", "lean") == "rust":
+        if not data["statement"].lstrip().startswith("fn impl_fn("):
+            problems.append("a Rust spec must be the signature of fn impl_fn with requires/ensures")
+        if "ensures" not in data["statement"]:
+            problems.append("a Rust spec needs an ensures clause")
+    elif "impl" not in strip_comments_and_strings(data["statement"]):
         problems.append("statement must mention 'impl', the function miners implement")
     if "sorry" in data["prelude"] or "axiom" in data["prelude"]:
         problems.append("prelude must not contain sorry or axiom")

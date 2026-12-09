@@ -1,0 +1,18 @@
+{
+  "base_id": "rs_sat_add",
+  "difficulty": 0.25,
+  "timeout_s": 120,
+  "lang": "rust",
+  "params": {
+    "T": {
+      "choice": [
+        "u8",
+        "u16",
+        "u32",
+        "u64"
+      ]
+    }
+  },
+  "prelude": "",
+  "statement": "fn impl_fn(a: @T@, b: @T@) -> (r: @T@)\n    ensures\n        r as int == if a as int + b as int > @T@::MAX as int { @T@::MAX as int } else { a as int + b as int },"
+}

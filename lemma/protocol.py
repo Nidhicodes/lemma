@@ -13,9 +13,10 @@ class Task:
     proof_name: str = "spec_holds"
     difficulty: float = 1.0
     timeout_s: int = 60
+    lang: str = "lean"    # "lean": Lean 4 impl + proof; "rust": Verus, miner supplies the body only
 
     def digest(self) -> str:
-        payload = "\x00".join([self.task_id, self.prelude, self.statement, self.proof_name])
+        payload = "\x00".join([self.task_id, self.prelude, self.statement, self.proof_name, self.lang])
         return hashlib.sha256(payload.encode()).hexdigest()
 
 

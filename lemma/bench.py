@@ -21,12 +21,18 @@ def _price(name: str) -> float | None:
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lang", choices=["lean", "rust"], help="only tasks in this language")
+    args = ap.parse_args()
     model = OpenAICompatible.from_env()
     price_in, price_out = _price("LEMMA_LLM_PRICE_IN"), _price("LEMMA_LLM_PRICE_OUT")
     stamp = int(time.time())
     log = LOG_DIR / f"prover_bench_{model.model.replace('/', '_')}_{stamp}.jsonl"
     rows = []
-    for task in sorted(window_pool(stamp), key=lambda t: (t.difficulty, t.task_id)):
+    pool = [t for t in window_pool(str(stamp)) if args.lang is None or t.lang == args.lang]
+    for task in sorted(pool, key=lambda t: (t.difficulty, t.task_id)):
         p0, c0, start = model.prompt_tokens, model.completion_tokens, time.monotonic()
         r = prove(task, model, log_path=log)
         row = {

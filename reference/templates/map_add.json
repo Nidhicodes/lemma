@@ -1,0 +1,10 @@
+{
+  "impl": "def impl (l : List Nat) : List Nat := l.map (· + @K@)",
+  "proofs": {
+    "len": "by\n  intro l; simp [impl]",
+    "lower": "by\n  intro l x h\n  simp only [impl, List.mem_map] at h\n  obtain ⟨a, _, rfl⟩ := h\n  omega",
+    "append": "by\n  intro a b; simp [impl]",
+    "sum": "by\n  intro l\n  induction l with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [impl, List.map_cons, lsum, List.length_cons] at ih ⊢\n      rw [ih, Nat.mul_succ]\n      omega",
+    "rev": "by\n  intro l; simp [impl, List.map_reverse]"
+  }
+}

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-SOLUTIONS = Path(__file__).resolve().parent / "solutions"
+SOLUTIONS = Path(__file__).resolve().parents[2] / "reference" / "solutions"
 
 
 def honest() -> str:

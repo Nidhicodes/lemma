@@ -43,6 +43,14 @@ def sha256_text(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
+def checker_version(task: Task, lean_bin: str | None = None) -> str:
+    if task.lang == "rust":
+        from lemma.verifier.verus_check import verus_version
+
+        return verus_version()
+    return lean_version(lean_bin)
+
+
 def issue(task: Task, solution: str, checked_by: str, lean_bin: str | None = None) -> Certificate | None:
     """Check the solution and return a certificate, or None if it does not verify."""
     v = verify(task, checked_by, solution, lean_bin)
@@ -50,7 +58,7 @@ def issue(task: Task, solution: str, checked_by: str, lean_bin: str | None = Non
         return None
     return Certificate(
         task_id=task.task_id, task_digest=task.digest(), statement=task.statement,
-        solution_sha256=sha256_text(solution), axioms=v.axioms, lean_version=lean_version(lean_bin),
+        solution_sha256=sha256_text(solution), axioms=v.axioms, lean_version=checker_version(task, lean_bin),
         check_seconds=round(v.check_seconds, 2), checked_at=int(time.time()), checked_by=checked_by,
     )
 

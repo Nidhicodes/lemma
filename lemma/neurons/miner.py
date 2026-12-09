@@ -18,7 +18,7 @@ from typing import Callable
 
 from lemma.chain import BittensorChain, Chain
 from lemma.protocol import Task, make_commitment
-from lemma.tasks import load_pool, load_templates, reference_solution, task_for_window, window_pool
+from lemma.tasks import load_pool, load_templates, reference_solution, task_for_seed, window_pool
 
 Solver = Callable[[Task], "str | None"]
 
@@ -79,7 +79,8 @@ class Miner:
     def step(self) -> str | None:
         """Work on the current window's task once. Returns the task_id committed, if any."""
         window = self.chain.block() // self.window_blocks
-        task = task_for_window(window_pool(window, self.pool, self.templates), window)
+        seed = self.chain.block_hash(window * self.window_blocks)
+        task = task_for_seed(window_pool(seed, self.pool, self.templates), seed)
         if self.window_of_task.get(task.task_id) == window:
             return None
         solution = self.solver(task)
@@ -107,12 +108,14 @@ def main() -> None:
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--bind", default="127.0.0.1")
     ap.add_argument("--window-blocks", type=int, default=100)
-    ap.add_argument("--solver", choices=["reference", "llm"], default="reference")
+    ap.add_argument("--solver", choices=["reference", "llm"], default="llm")
+    ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     a = ap.parse_args()
 
     chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
     solver = reference_solution if a.solver == "reference" else llm_solver
-    miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, load_pool(), solver, a.window_blocks, load_templates())
+    fixed = load_pool() if a.include_fixed else []
+    miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, fixed, solver, a.window_blocks, load_templates())
     server = make_server(miner.store, a.bind, a.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"reveal server on {a.bind}:{a.port}", flush=True)

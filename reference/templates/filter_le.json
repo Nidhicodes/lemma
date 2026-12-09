@@ -1,0 +1,10 @@
+{
+  "impl": "def impl (l : List Nat) : List Nat := l.filter (· ≤ @K@)",
+  "proofs": {
+    "bound": "by\n  intro l x h\n  simp [impl] at h\n  exact h.2",
+    "shorter": "by\n  intro l; exact List.length_filter_le _ _",
+    "idem": "by\n  intro l; simp [impl, List.filter_filter]",
+    "append": "by\n  intro a b; simp [impl, List.filter_append]",
+    "keep": "by\n  intro l x h1 h2\n  simp [impl]\n  exact ⟨h1, h2⟩"
+  }
+}

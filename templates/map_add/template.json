@@ -1,0 +1,16 @@
+{
+  "base_id": "map_add",
+  "kind": "composite",
+  "difficulty": 0.5,
+  "timeout_s": 60,
+  "pick": 3,
+  "params": {"K": {"range": [1, 99]}},
+  "prelude": "def lsum : List Nat → Nat\n  | [] => 0\n  | x :: xs => x + lsum xs",
+  "properties": {
+    "len": "∀ l : List Nat, (impl l).length = l.length",
+    "lower": "∀ (l : List Nat) (x : Nat), x ∈ impl l → @K@ ≤ x",
+    "append": "∀ a b : List Nat, impl (a ++ b) = impl a ++ impl b",
+    "sum": "∀ l : List Nat, lsum (impl l) = lsum l + @K@ * l.length",
+    "rev": "∀ l : List Nat, impl l.reverse = (impl l).reverse"
+  }
+}

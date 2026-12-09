@@ -1,0 +1,8 @@
+{
+  "task_id": "safe_get_v1",
+  "prelude": "",
+  "statement": "∀ (l : List Nat) (i d : Nat), (l.length ≤ i → impl l i d = d) ∧ (∀ x, impl (x :: l) 0 d = x) ∧ (∀ x, impl (x :: l) (i + 1) d = impl l i d)",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

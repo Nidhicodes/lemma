@@ -1,0 +1,8 @@
+{
+  "task_id": "transfer_v1",
+  "prelude": "",
+  "statement": "∀ (s : Nat × Nat) (amt : Nat), (impl s amt).1 + (impl s amt).2 = s.1 + s.2 ∧ (amt ≤ s.1 → impl s amt = (s.1 - amt, s.2 + amt)) ∧ (s.1 < amt → impl s amt = s)",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

@@ -14,7 +14,7 @@ from lemma.chain import BittensorChain, Chain
 from lemma.limits import CheckBudget
 from lemma.protocol import Commit, Reveal, Task, Verdict
 from lemma.scoring import score_task
-from lemma.tasks import load_pool, load_templates, task_for_window, window_pool
+from lemma.tasks import base_id, load_pool, load_templates, task_for_seed, window_pool
 from lemma.verifier.lean_check import verify
 
 EMA_ALPHA = 0.3            # weight of the latest window in each miner's running score
@@ -34,7 +34,7 @@ def fetch_reveal(endpoint: str, task_id: str, timeout_s: float = 10.0) -> tuple[
 @dataclass
 class Validator:
     chain: Chain
-    pool: list[Task]
+    pool: list[Task]          # fixed tasks to include; empty in live use
     window_blocks: int = 100
     reveal_endpoints: dict[str, str] = field(default_factory=dict)   # hotkey -> ip:port override
     templates: list[dict] = field(default_factory=list)
@@ -48,15 +48,16 @@ class Validator:
 
     def run_window(self, window: int) -> dict:
         """Score the task of `window` from commits made inside it. Call after the window closes."""
-        task = task_for_window(window_pool(window, self.pool, self.templates), window)
         start, end = window * self.window_blocks, (window + 1) * self.window_blocks
+        seed = self.chain.block_hash(start)
+        task = task_for_seed(window_pool(seed, self.pool, self.templates), seed)
         self.budget.start_window(window)
         miners = {m.hotkey: m for m in self.chain.miners()}
         commits = [
             c for c in self.chain.commits()
             if c.task_id == task.task_id and start <= c.block < end and c.hotkey in miners
         ]
-        rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(task.task_id, 0), ROLLOVER_CAP)
+        rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(base_id(task.task_id), 0), ROLLOVER_CAP)
         paid_task = Task(**{**task.__dict__, "difficulty": task.difficulty * rollover})
 
         p_commits, p_reveals, verdicts, notes = [], [], {}, {}
@@ -78,9 +79,11 @@ class Validator:
             verdicts[c.hotkey] = v
             notes[c.hotkey] = v.reason
 
-        scores = score_task(paid_task, p_commits, p_reveals, verdicts, reveal_deadline=float(end))
+        tie_seed = self.chain.block_hash(end - 1)
+        scores = score_task(paid_task, p_commits, p_reveals, verdicts, float(end), tie_seed)
         solved = any(v.valid for v in verdicts.values())
-        self.unsolved_streak[task.task_id] = 0 if solved else self.unsolved_streak.get(task.task_id, 0) + 1
+        key = base_id(task.task_id)
+        self.unsolved_streak[key] = 0 if solved else self.unsolved_streak.get(key, 0) + 1
 
         uid_of = {m.hotkey: m.uid for m in miners.values()}
         for hk, m in miners.items():
@@ -113,10 +116,12 @@ def main() -> None:
     ap.add_argument("--wallet", required=True)
     ap.add_argument("--hotkey", required=True)
     ap.add_argument("--window-blocks", type=int, default=100)
+    ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     ap.add_argument("--reveal", action="append", default=[], help="hotkey=ip:port override, repeatable")
     a = ap.parse_args()
     overrides = dict(r.split("=", 1) for r in a.reveal)
-    v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), load_pool(),
+    fixed = load_pool() if a.include_fixed else []
+    v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), fixed,
                   window_blocks=a.window_blocks, reveal_endpoints=overrides,
                   templates=load_templates())
     v.loop()

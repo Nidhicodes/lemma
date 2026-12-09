@@ -43,6 +43,7 @@ def decode_commit(text: str | None) -> tuple[str, str] | None:
 
 class Chain(Protocol):
     def block(self) -> int: ...
+    def block_hash(self, number: int) -> str: ...
     def miners(self) -> list[MinerInfo]: ...
     def commits(self) -> list[ChainCommit]: ...
     def publish_commit(self, task_id: str, commitment: str) -> None: ...
@@ -65,6 +66,9 @@ class BittensorChain:
 
     def block(self) -> int:
         return self.sub.block
+
+    def block_hash(self, number: int) -> str:
+        return self.sub.block_info(number).hash
 
     def miners(self) -> list[MinerInfo]:
         m = self.sub.subnets.metagraph(self.netuid, commitments=False)

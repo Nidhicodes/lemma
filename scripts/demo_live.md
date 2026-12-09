@@ -26,19 +26,19 @@ It should print `m1 already registered`, `m2 already registered`, `m3 already re
 Needs the three `export LEMMA_LLM_...` lines for Groq first.
 
 ```
-PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --hotkey m1 --port 8901 --solver llm
+PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --hotkey m1 --port 8901 --solver llm --spec-store specs
 ```
 
 ## Tab 2: m2, cheating miner
 
 ```
-PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --hotkey m2 --port 8902 --solver cheat
+PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --hotkey m2 --port 8902 --solver cheat --spec-store specs
 ```
 
 ## Tab 3: validator (owner hotkey, UID 0)
 
 ```
-PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.validator --netuid 695 --network test --wallet lemma --hotkey owner --reveal 5CB49aqLK2C7zcnbJERgKxNFstJHcmhDTfernJBkrAyFiSAh=127.0.0.1:8901 --reveal 5E2XJvoLL5bQFdscTvB9yN17CLSZDG9pM79e4TTyTaWLdkBt=127.0.0.1:8902 --reveal 5HeK2gteqnzBjpHj3SDVUYr8jaBKqPiiUHKMi3gaZ4RGtYcu=127.0.0.1:8903
+PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.validator --netuid 695 --network test --wallet lemma --hotkey owner --reveal 5CB49aqLK2C7zcnbJERgKxNFstJHcmhDTfernJBkrAyFiSAh=127.0.0.1:8901 --reveal 5E2XJvoLL5bQFdscTvB9yN17CLSZDG9pM79e4TTyTaWLdkBt=127.0.0.1:8902 --reveal 5HeK2gteqnzBjpHj3SDVUYr8jaBKqPiiUHKMi3gaZ4RGtYcu=127.0.0.1:8903 --spec-store specs
 ```
 
 It prints one JSON report per window (task, per-miner notes, weights), then
@@ -52,6 +52,19 @@ PATH="$HOME/.elan/bin:$PATH" .venv/bin/python -m lemma.neurons.miner --netuid 69
 
 Do not run m3 alongside m1 in the recorded demo: reference proofs commit instantly and
 would win every window.
+
+## Customer spec (optional scene)
+
+While the neurons run, a customer submits a spec and the owner queues it. Windows starting
+after the queue lands use it instead of templates.
+
+```
+.venv/bin/lemma submit examples/customer_transfer_spec.json --store specs
+.venv/bin/lemma queue --netuid 695 --wallet lemma --hotkey owner --set <digest printed above>
+```
+
+When a miner solves it, the validator report shows `"delivered": "work/deliveries/cust_....json"`,
+holding the solution and its certificate. Clear the queue with `--set ""`.
 
 ## What to expect
 

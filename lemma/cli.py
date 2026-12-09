@@ -85,6 +85,47 @@ def cmd_spec(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_submit(a: argparse.Namespace) -> int:
+    from lemma.intake import SpecStore, spec_to_task
+
+    data = json.loads(Path(a.file).read_text())
+    problems = validate_spec({"task_id": "submission", **data})
+    if problems:
+        print("\n".join(f"- {p}" for p in problems))
+        return 1
+    task = spec_to_task(data)
+    if task.lang == "rust":
+        from lemma.speccheck import check_spec
+
+        report = check_spec(task)
+        if report.weak:
+            print("WEAK SPEC, not submitted. Trivial bodies that satisfy it: "
+                  + ", ".join(b or "(empty body)" for b in report.passing_trivial_bodies))
+            return 2
+    digest = SpecStore(a.store).put(data)
+    print(f"SUBMITTED  {task.task_id}  digest={digest}")
+    print("Ask the subnet owner to add this digest to the queue.")
+    return 0
+
+
+def cmd_queue(a: argparse.Namespace) -> int:
+    from lemma.chain import BittensorChain
+    from lemma.intake import decode_queue, encode_queue
+
+    chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
+    current = decode_queue(chain.commitment_of(chain.owner_hotkey()))
+    if a.set is None:
+        print("queue:", current or "(empty)")
+        return 0
+    if chain.wallet.hotkeypub.ss58_address != chain.owner_hotkey():
+        print("only the subnet owner hotkey can publish the queue")
+        return 1
+    digests = [d for d in a.set.split(",") if d]
+    chain.publish_raw(encode_queue(digests))
+    print("published queue:", digests or "(empty)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="lemma")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -102,6 +143,17 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("spec")
     s.add_argument("file")
     s.set_defaults(fn=cmd_spec)
+    sb = sub.add_parser("submit", help="validate a customer spec and add it to a spec store")
+    sb.add_argument("file")
+    sb.add_argument("--store", default="specs")
+    sb.set_defaults(fn=cmd_submit)
+    q = sub.add_parser("queue", help="show or (owner only) publish the on-chain spec queue")
+    q.add_argument("--netuid", type=int, required=True)
+    q.add_argument("--network", default="test")
+    q.add_argument("--wallet", required=True)
+    q.add_argument("--hotkey", required=True)
+    q.add_argument("--set", help="comma-separated digests; empty string clears the queue")
+    q.set_defaults(fn=cmd_queue)
     a = ap.parse_args(argv)
     return a.fn(a)
 

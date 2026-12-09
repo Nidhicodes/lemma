@@ -48,6 +48,8 @@ class Chain(Protocol):
     def commits(self) -> list[ChainCommit]: ...
     def publish_commit(self, task_id: str, commitment: str) -> None: ...
     def set_weights(self, weights: dict[int, float]) -> None: ...
+    def commitment_of(self, hotkey: str, block: int | None = None) -> str | None: ...
+    def owner_hotkey(self) -> str: ...
 
 
 class BittensorChain:
@@ -84,11 +86,23 @@ class BittensorChain:
         return out
 
     def publish_commit(self, task_id: str, commitment: str) -> None:
+        self.publish_raw(encode_commit(task_id, commitment))
+
+    def publish_raw(self, text: str) -> None:
         from bittensor.intents.commitments import commitment_info
 
-        info, _ = commitment_info(encode_commit(task_id, commitment))
+        info, _ = commitment_info(text)
         call = self.bt.calls.Commitments.set_commitment(self.netuid, info)
         self.sub.submit_call(call, self.wallet, signer="hotkey")
+
+    def commitment_of(self, hotkey: str, block: int | None = None) -> str | None:
+        for row in self.sub.identity.commitments(self.netuid, block=block):
+            if row.get("hotkey") == hotkey:
+                return row.get("commitment")
+        return None
+
+    def owner_hotkey(self) -> str:
+        return self.sub.subnets.metagraph(self.netuid, commitments=False).owner_hotkey
 
     def serve_endpoint(self, ip: str, port: int) -> None:
         self.sub.execute(self.bt.ServeAxon(netuid=self.netuid, ip=ip, port=port), self.wallet)

@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 
 from lemma.chain import BittensorChain, Chain
+from lemma.intake import SpecStore
 from lemma.protocol import Task, make_commitment
 from lemma.tasks import load_pool, load_templates, reference_solution, task_for_seed, window_pool
 
@@ -68,6 +69,7 @@ class Miner:
                  templates: list[dict] | None = None):
         self.chain, self.hotkey, self.pool, self.solver = chain, hotkey, pool, solver
         self.templates = templates or []
+        self.spec_store: SpecStore | None = None
         self.window_blocks = window_blocks
         self.window_of_task: dict[str, int] = {}
         self.store = RevealStore(self._reveal_after, chain.block)
@@ -79,8 +81,11 @@ class Miner:
     def step(self) -> str | None:
         """Work on the current window's task once. Returns the task_id committed, if any."""
         window = self.chain.block() // self.window_blocks
-        seed = self.chain.block_hash(window * self.window_blocks)
-        task = task_for_seed(window_pool(seed, self.pool, self.templates), seed)
+        from lemma.neurons.validator import window_tasks
+
+        start = window * self.window_blocks
+        seed = self.chain.block_hash(start)
+        task = task_for_seed(window_tasks(self.chain, start, seed, self.pool, self.templates, self.spec_store), seed)
         if self.window_of_task.get(task.task_id) == window:
             return None
         solution = self.solver(task)
@@ -118,12 +123,14 @@ def main() -> None:
     ap.add_argument("--window-blocks", type=int, default=100)
     ap.add_argument("--solver", choices=["reference", "llm", "cheat"], default="llm")
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
+    ap.add_argument("--spec-store", help="directory or URL of customer specs")
     a = ap.parse_args()
 
     chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
     solver = {"reference": reference_solution, "llm": llm_solver, "cheat": cheat_solver}[a.solver]
     fixed = load_pool() if a.include_fixed else []
     miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, fixed, solver, a.window_blocks, load_templates())
+    miner.spec_store = SpecStore(a.spec_store) if a.spec_store else None
     server = make_server(miner.store, a.bind, a.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"reveal server on {a.bind}:{a.port}", flush=True)

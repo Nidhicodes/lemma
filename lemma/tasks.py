@@ -47,6 +47,8 @@ def tier(task: Task) -> str:
 
 
 def base_id(task_id: str) -> str:
+    if task_id.startswith("cust_"):
+        return task_id   # each customer spec is its own family
     return task_id.rsplit("_", 1)[0]
 
 

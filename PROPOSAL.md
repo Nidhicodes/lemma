@@ -39,7 +39,12 @@ overflow-safe prefix sums.
    from templates: simple templates vary constants, integer widths, relations and names;
    composite templates also pick a random subset of properties from a library, so the
    statement is a new combination each window. Customer specifications take priority over
-   generated tasks. Reference proofs exist only for testing and live outside the miner
+   generated tasks: `lemma submit` validates a spec (rejecting weak Rust specs) and stores it
+   content-addressed by its sha256; the subnet owner publishes the active queue as its
+   on-chain commitment (`lemmaq1|<digest>,...`, up to 7). Validators and miners read the queue
+   as of each window's first block, fetch each spec from the store and re-check its hash, so
+   everyone works on the same task and a store cannot swap a spec. The winning solution and
+   its certificate are written to a delivery directory keyed by the spec. Reference proofs exist only for testing and live outside the miner
    package; the public demo tasks are excluded from the live schedule.
 2. **Commit, then reveal, on chain.** A miner publishes `sha256(hotkey, task, solution, salt)`
    as its on-chain commitment. The chain records the block, so every validator sees the same
@@ -120,8 +125,9 @@ possible overflow.
 
 ## Evidence so far
 
-- On-chain writes run live on NetUID 695: weights set through timelocked commit-reveal, and a
-  `lemma1|…` commitment published and read back.
+- On-chain writes run live on NetUID 695: weights set through timelocked commit-reveal, a
+  `lemma1|…` miner commitment published and read back, and a customer spec queued by the owner
+  hotkey and picked up by the validator's task selection.
 - A free model (gpt-oss-120b) solved 3 of 5 Lean benchmark tasks, and every easy and medium
   Rust task, mostly first try at under 1,000 tokens each. Easy and medium work is cheap to
   mine; the hard tier is what separates strong provers, and is where the subnet earns its fee.

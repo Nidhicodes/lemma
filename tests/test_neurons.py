@@ -21,6 +21,8 @@ class FakeChain:
         self.commitments: dict[str, ChainCommit] = {}
         self.weights_set: list[dict] = []
         self.salt = "chain-a"
+        self.owner = "owner"
+        self.raw: dict[str, str] = {}
 
     def view(self, hotkey):
         return FakeView(self, hotkey)
@@ -49,6 +51,12 @@ class FakeView:
 
     def set_weights(self, weights):
         self.c.weights_set.append(weights)
+
+    def commitment_of(self, hotkey, block=None):
+        return self.c.raw.get(hotkey)
+
+    def owner_hotkey(self):
+        return self.c.owner
 
 
 def build(solvers, pool):

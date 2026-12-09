@@ -10,7 +10,9 @@ import time
 import urllib.request
 from dataclasses import dataclass, field
 
+from lemma.certificate import Certificate, checker_version, sha256_text
 from lemma.chain import BittensorChain, Chain
+from lemma.intake import SpecStore, decode_queue, deliver, spec_to_task
 from lemma.limits import CheckBudget
 from lemma.protocol import Commit, Reveal, Task, Verdict
 from lemma.scoring import score_task
@@ -31,6 +33,16 @@ def fetch_reveal(endpoint: str, task_id: str, timeout_s: float = 10.0) -> tuple[
         return None
 
 
+def window_tasks(chain, start_block, seed, fixed, templates, store):
+    """Customer specs queued on chain at the window's first block take priority over templates."""
+    if store is not None:
+        digests = decode_queue(chain.commitment_of(chain.owner_hotkey(), start_block))
+        specs = [s for s in (store.get(d) for d in digests) if s is not None]
+        if specs:
+            return [spec_to_task(s) for s in specs]
+    return window_pool(seed, fixed, templates)
+
+
 @dataclass
 class Validator:
     chain: Chain
@@ -41,6 +53,8 @@ class Validator:
     budget: CheckBudget = field(default_factory=CheckBudget)
     ema: dict[int, float] = field(default_factory=dict)
     unsolved_streak: dict[str, int] = field(default_factory=dict)
+    spec_store: SpecStore | None = None   # customer specs; queue is read from the owner's commitment
+    deliveries: str | None = None         # where winning solutions and certificates are written
     fetch=staticmethod(fetch_reveal)
 
     def window_of(self, block: int) -> int:
@@ -50,7 +64,7 @@ class Validator:
         """Score the task of `window` from commits made inside it. Call after the window closes."""
         start, end = window * self.window_blocks, (window + 1) * self.window_blocks
         seed = self.chain.block_hash(start)
-        task = task_for_seed(window_pool(seed, self.pool, self.templates), seed)
+        task = task_for_seed(window_tasks(self.chain, start, seed, self.pool, self.templates, self.spec_store), seed)
         self.budget.start_window(window)
         miners = {m.hotkey: m for m in self.chain.miners()}
         commits = [
@@ -85,6 +99,15 @@ class Validator:
         key = base_id(task.task_id)
         self.unsolved_streak[key] = 0 if solved else self.unsolved_streak.get(key, 0) + 1
 
+        delivered = None
+        winner = next((hk for hk, s in scores.items() if s > 0), None)
+        if winner and task.task_id.startswith("cust_") and self.deliveries:
+            sol = next(r.solution for r in p_reveals if r.hotkey == winner)
+            v = verdicts[winner]
+            cert = Certificate(task.task_id, task.digest(), task.statement, sha256_text(sol), v.axioms,
+                               checker_version(task), round(v.check_seconds, 2), int(time.time()), "lemma-validator")
+            delivered = str(deliver(self.deliveries, task, sol, cert.to_json(), winner))
+
         uid_of = {m.hotkey: m.uid for m in miners.values()}
         for hk, m in miners.items():
             s = scores.get(hk, 0.0)
@@ -94,6 +117,7 @@ class Validator:
         return {
             "window": window, "task": task.task_id, "rollover": rollover,
             "scores": {uid_of[hk]: s for hk, s in scores.items()}, "notes": notes, "weights": weights,
+            "delivered": delivered,
         }
 
     def loop(self, poll_s: float = 12.0) -> None:
@@ -124,13 +148,16 @@ def main() -> None:
     ap.add_argument("--hotkey", required=True)
     ap.add_argument("--window-blocks", type=int, default=100)
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
+    ap.add_argument("--spec-store", help="directory or URL of customer specs")
+    ap.add_argument("--deliveries", default="work/deliveries", help="where to write solved customer specs")
     ap.add_argument("--reveal", action="append", default=[], help="hotkey=ip:port override, repeatable")
     a = ap.parse_args()
     overrides = dict(r.split("=", 1) for r in a.reveal)
     fixed = load_pool() if a.include_fixed else []
     v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), fixed,
                   window_blocks=a.window_blocks, reveal_endpoints=overrides,
-                  templates=load_templates())
+                  templates=load_templates(),
+                  spec_store=SpecStore(a.spec_store) if a.spec_store else None, deliveries=a.deliveries)
     v.loop()
 
 

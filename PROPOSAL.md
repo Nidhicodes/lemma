@@ -22,10 +22,11 @@ decided by the Lean kernel, not by a model or a human judge.
 ## Incentive mechanism
 
 1. **Tasks.** Paying customers post specifications through an API. Between customer tasks,
-   validators draw from a pool in three tiers (easy, medium, hard). Every validator works on
-   the same task in a given window, chosen by a hash of the window number. The pool will grow
-   from public verified-code benchmarks, with each task mutated (renamed definitions, changed
-   constants, recombined properties) so published proofs do not apply as-is.
+   validators draw from a pool in three tiers (easy, medium, hard): fixed tasks plus
+   templates that get fresh constants, relations and predicate names every window, so a
+   published or memorised proof does not apply as-is. Every validator works on the same task
+   in a given window, chosen by a hash of the window number. The pool will grow from public
+   verified-code benchmarks in the same way.
 2. **Commit, then reveal, on chain.** A miner publishes a hash of hotkey, task, solution and
    salt as its on-chain commitment. The chain records the block, so every validator sees the
    same commit order. The miner reveals the solution only after the window closes. Rank is
@@ -40,15 +41,22 @@ decided by the Lean kernel, not by a model or a human judge.
 4. **Scoring.** Only valid proofs score. The first valid commit earns the most, later valid
    proofs earn half as much at each rank, and harder tiers pay more (easy 0.25, medium 0.5,
    hard 1.0). A task nobody solves pays 50% more each window it stays unsolved, up to 3×.
-   Fast-checking proofs get a bonus of up to 10%. Weights follow a running average of window
+   The shortest proof gets a bonus of up to 10%. (Proof size, not check time: every validator
+   measures size identically, while check time varies by machine and would make honest
+   validators disagree.) Weights follow a running average of window
    scores, so steady miners are paid steadily.
 5. **Bounding validator cost.** Checking costs validators CPU, so it must not be free to
    abuse. Registration burns TAO per hotkey. Each hotkey gets a fixed check-time budget per
    window, and a submission that runs past the checker's time limit puts its hotkey on
    cooldown for three windows. Solutions are capped at 200 KB.
-6. **Validator agreement.** All validators pin the same Lean version and limits, so they
-   reach the same verdict on the same submission. A validator whose weights disagree can be
-   audited by re-running the check.
+6. **Validator agreement.** All validators pin the same Lean version and limits, read the
+   same commit blocks from the chain and score only on machine-independent inputs, so honest
+   validators produce identical weights. A test runs two independent validators over the
+   same windows and requires their weights to match exactly. A validator whose weights
+   disagree can be audited by re-running the check.
+7. **Isolation.** Lean runs with no network, a scrubbed environment (no API keys or wallet
+   paths), and CPU and file-size limits. On Linux validators it runs under bubblewrap with a
+   read-only filesystem and no network namespace; on macOS under a sandbox-exec profile.
 
 ## Why Bittensor
 

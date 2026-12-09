@@ -1,0 +1,8 @@
+{
+  "task_id": "abs_diff_v1",
+  "prelude": "",
+  "statement": "∀ a b : Nat, (a ≤ b → impl a b = b - a) ∧ (b ≤ a → impl a b = a - b) ∧ impl a b = impl b a",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

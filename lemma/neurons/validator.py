@@ -14,7 +14,7 @@ from lemma.chain import BittensorChain, Chain
 from lemma.limits import CheckBudget
 from lemma.protocol import Commit, Reveal, Task, Verdict
 from lemma.scoring import score_task
-from lemma.tasks import load_pool, task_for_window
+from lemma.tasks import load_pool, load_templates, task_for_window, window_pool
 from lemma.verifier.lean_check import verify
 
 EMA_ALPHA = 0.3            # weight of the latest window in each miner's running score
@@ -37,6 +37,7 @@ class Validator:
     pool: list[Task]
     window_blocks: int = 100
     reveal_endpoints: dict[str, str] = field(default_factory=dict)   # hotkey -> ip:port override
+    templates: list[dict] = field(default_factory=list)
     budget: CheckBudget = field(default_factory=CheckBudget)
     ema: dict[int, float] = field(default_factory=dict)
     unsolved_streak: dict[str, int] = field(default_factory=dict)
@@ -47,7 +48,7 @@ class Validator:
 
     def run_window(self, window: int) -> dict:
         """Score the task of `window` from commits made inside it. Call after the window closes."""
-        task = task_for_window(self.pool, window)
+        task = task_for_window(window_pool(window, self.pool, self.templates), window)
         start, end = window * self.window_blocks, (window + 1) * self.window_blocks
         self.budget.start_window(window)
         miners = {m.hotkey: m for m in self.chain.miners()}
@@ -116,7 +117,8 @@ def main() -> None:
     a = ap.parse_args()
     overrides = dict(r.split("=", 1) for r in a.reveal)
     v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), load_pool(),
-                  window_blocks=a.window_blocks, reveal_endpoints=overrides)
+                  window_blocks=a.window_blocks, reveal_endpoints=overrides,
+                  templates=load_templates())
     v.loop()
 
 

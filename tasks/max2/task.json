@@ -1,0 +1,8 @@
+{
+  "task_id": "max2_v1",
+  "prelude": "",
+  "statement": "∀ a b : Nat, a ≤ impl a b ∧ b ≤ impl a b ∧ (impl a b = a ∨ impl a b = b)",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

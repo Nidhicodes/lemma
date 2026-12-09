@@ -4,7 +4,9 @@ import pytest
 
 from lemma.cli import validate_spec
 from lemma.limits import CheckBudget
-from lemma.tasks import load_pool, reference_solution, task_for_window, tier
+from lemma.tasks import (
+    instantiate, load_pool, load_templates, reference_solution, task_for_window, tier, window_pool,
+)
 from lemma.verifier.lean_check import verify
 
 needs_lean = pytest.mark.skipif(shutil.which("lean") is None, reason="lean not installed")
@@ -27,6 +29,25 @@ def test_every_task_has_a_verified_reference_solution(task):
     assert sol is not None
     v = verify(task, "ref", sol)
     assert v.valid, v.detail
+
+
+def test_templates_are_deterministic_and_vary_by_window():
+    for t in load_templates():
+        assert instantiate(t, 5) == instantiate(t, 5)
+        assert len({instantiate(t, w).task_id for w in range(20)}) > 1
+
+
+def test_window_pool_adds_one_instance_per_template():
+    assert len(window_pool(3)) == len(POOL) + len(load_templates())
+
+
+@needs_lean
+@pytest.mark.parametrize("template", load_templates(), ids=lambda t: t["base_id"])
+def test_template_instances_have_verified_reference_solutions(template):
+    for seed in (0, 1):
+        task = instantiate(template, seed)
+        v = verify(task, "ref", reference_solution(task))
+        assert v.valid, v.detail
 
 
 def test_budget_cooldown_after_timeout():

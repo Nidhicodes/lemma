@@ -7,7 +7,7 @@ from lemma.chain import ChainCommit, MinerInfo, decode_commit, encode_commit
 from lemma.miners import reference
 from lemma.neurons.miner import Miner
 from lemma.neurons.validator import Validator
-from lemma.tasks import load_task, reference_solution
+from lemma.tasks import load_task, load_templates, reference_solution
 
 needs_lean = pytest.mark.skipif(shutil.which("lean") is None, reason="lean not installed")
 WINDOW = 100
@@ -84,6 +84,46 @@ def test_window_pays_honest_miner_not_copycat_or_cheater():
     assert report["task"] == "clamp_v1"
     assert report["weights"] == {1: pytest.approx(1.0)}   # uid 1 = honest
     assert report["notes"]["cheat"].startswith("policy")
+
+
+@needs_lean
+def test_independent_validators_set_identical_weights():
+    pool = [load_task("clamp"), load_task("list_sum")]
+    sols = {t.task_id: reference_solution(t) for t in pool}
+    chain, miners, v1 = build(
+        {"fast": lambda t: sols[t.task_id],
+         "slow": lambda t: sols[t.task_id] + "\ntheorem lm_extra : True := trivial\n",
+         "cheat": lambda t: reference.proof_hole()},
+        pool,
+    )
+    v2 = Validator(chain.view("validator-2"), pool, window_blocks=WINDOW)
+    v2.fetch = v1.fetch
+    reports1, reports2 = [], []
+    for w in range(3):
+        for i, hk in enumerate(["fast", "slow", "cheat"]):
+            chain.now = w * WINDOW + 10 + i * 10
+            miners[hk].step()
+        chain.now = (w + 1) * WINDOW + 1
+        reports1.append(v1.run_window(w))
+        reports2.append(v2.run_window(w))
+    for a, b in zip(reports1, reports2):
+        assert a["weights"] == b["weights"] and a["task"] == b["task"]
+    final = reports1[-1]["weights"]
+    assert final[1] > final[2] > 0 and 3 not in final   # earlier valid commit earns more; cheater nothing
+
+
+@needs_lean
+def test_miner_and_validator_agree_on_templated_task():
+    templates = [t for t in load_templates() if t["base_id"] == "affine"]
+    chain, miners, v = build({"honest": reference_solution}, [])
+    miners["honest"].templates = templates
+    v.templates = templates
+    chain.now = 3 * WINDOW + 7
+    committed = miners["honest"].step()
+    assert committed.startswith("affine_")
+    chain.now = 4 * WINDOW + 1
+    report = v.run_window(3)
+    assert report["task"] == committed and report["weights"] == {1: pytest.approx(1.0)}
 
 
 @needs_lean

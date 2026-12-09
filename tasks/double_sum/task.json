@@ -1,0 +1,8 @@
+{
+  "task_id": "double_sum_v1",
+  "prelude": "def lsum : List Nat → Nat\n  | [] => 0\n  | x :: xs => x + lsum xs",
+  "statement": "∀ l : List Nat, lsum (impl l) = 2 * lsum l ∧ (impl l).length = l.length",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

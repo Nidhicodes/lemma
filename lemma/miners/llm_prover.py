@@ -58,6 +58,8 @@ class OpenAICompatible:
         self.timeout_s = timeout_s
         self.max_output_tokens = max_output_tokens
         self.reasoning_effort = reasoning_effort
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
 
     @classmethod
     def from_env(cls) -> "OpenAICompatible":
@@ -98,7 +100,11 @@ class OpenAICompatible:
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-                choice = json.loads(resp.read())["choices"][0]
+                data = json.loads(resp.read())
+            usage = data.get("usage") or {}
+            self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            self.completion_tokens += int(usage.get("completion_tokens") or 0)
+            choice = data["choices"][0]
             content = choice["message"].get("content") or ""
             if choice.get("finish_reason") == "length":
                 raise Truncated(content)

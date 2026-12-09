@@ -4,7 +4,9 @@ from __future__ import annotations
 from lemma.protocol import Commit, Reveal, Task, Verdict, reveal_matches
 
 RANK_DECAY = 0.5          # 1st valid commit gets 1.0, 2nd 0.5, 3rd 0.25, ...
-CHECK_SPEED_BONUS = 0.1   # up to +10% for the fastest-checking proof
+SIZE_BONUS = 0.1          # up to +10% for the shortest proof
+# The bonus uses proof size, not measured check time: every validator computes the same size,
+# while wall-clock time differs by machine and would make honest validators disagree.
 
 
 def _normalise(src: str) -> str:
@@ -47,11 +49,10 @@ def score_task(
     if not ranked:
         return scores
 
-    fastest = min(verdicts[r.hotkey].check_seconds for _, r in ranked) or 1e-9
+    shortest = min(len(_normalise(r.solution)) for _, r in ranked) or 1
     for rank, (c, r) in enumerate(ranked):
-        check = verdicts[r.hotkey].check_seconds or 1e-9
-        speed = CHECK_SPEED_BONUS * (fastest / check)
-        scores[c.hotkey] = task.difficulty * (RANK_DECAY ** rank) * (1 + speed)
+        size = len(_normalise(r.solution)) or 1
+        scores[c.hotkey] = task.difficulty * (RANK_DECAY ** rank) * (1 + SIZE_BONUS * shortest / size)
     return scores
 
 

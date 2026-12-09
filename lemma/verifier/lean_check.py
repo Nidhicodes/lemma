@@ -4,19 +4,22 @@ The validator appends its own copy of the statement and requires the miner's the
 to prove it, so editing the statement in the solution gains nothing. The axiom audit
 then rejects proofs that depend on anything beyond Lean's three standard axioms.
 
-Not yet a sandbox: production validators must run this inside an isolated container
-with no network and no keys (see SN66's verifier for a hardened reference).
+Lean runs through lemma.verifier.sandbox: no network, no secrets in its environment,
+bounded CPU and file size.
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 
 from lemma.protocol import Task, Verdict
+from lemma.verifier import sandbox
 from lemma.verifier.policy import check_solution
 
 ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
@@ -66,14 +69,23 @@ def kernel_check(task: Task, hotkey: str, solution: str, lean_bin: str | None = 
     with tempfile.TemporaryDirectory(prefix="lemma-") as d:
         path = Path(d) / "Check.lean"
         path.write_text(build_check_file(task, solution))
+        # Lean checks in parallel threads and RLIMIT_CPU counts all of them, so the CPU cap is a
+        # backstop sized to every core; the wall-clock timeout is the real limit.
+        p = sandbox.plan([lean, str(path)], d, cpu_seconds=task.timeout_s * (os.cpu_count() or 1) + 5)
         start = time.monotonic()
         try:
             proc = subprocess.run(
-                [lean, str(path)], cwd=d, capture_output=True, text=True, timeout=task.timeout_s,
+                p.argv, cwd=d, env=p.env, preexec_fn=p.preexec,
+                capture_output=True, text=True, timeout=task.timeout_s,
             )
         except subprocess.TimeoutExpired:
             return Verdict(hotkey, False, f"timeout after {task.timeout_s}s")
         elapsed = time.monotonic() - start
+        if proc.returncode < 0:
+            sig = -proc.returncode
+            if sig in (signal.SIGXCPU, signal.SIGKILL):
+                return Verdict(hotkey, False, f"timeout: CPU limit reached (signal {sig})", elapsed)
+            return Verdict(hotkey, False, f"killed by resource limit (signal {sig})", elapsed)
 
     output = proc.stdout + proc.stderr
     if proc.returncode != 0 or re.search(r"\berror\b", output):

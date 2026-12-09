@@ -10,6 +10,7 @@ Lean kernel decides. See `PROPOSAL.md` for the design. Testnet subnet: **NetUID 
 uv venv .venv && uv pip install -e ".[chain,dev]"
 export PATH="$HOME/.elan/bin:$PATH"           # Lean 4 via elan
 
+python -m lemma.showcase    # customer journey: spec, bug tests miss, miners, certificate
 python -m lemma.demo        # one round: honest miner paid, six cheats score zero
 python -m lemma.bugdemo     # a sort that passes unit tests, refuted by its spec
 lemma tasks                 # task pool by tier
@@ -34,6 +35,12 @@ python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --h
 ```
 
 Both sign with hotkeys only. Reveal servers bind to 127.0.0.1 unless `--bind` says otherwise.
+On testnet, `ServeAxon` with a loopback address is accepted but recorded as empty, so for a
+single-machine run pass each miner's endpoint to the validator with `--reveal HOTKEY=127.0.0.1:PORT`.
+`python scripts/chain_smoke.py` checks the live commitment write and read.
+
+Lean checks run sandboxed (`LEMMA_SANDBOX`: `bwrap` on Linux, `macos`, `rlimit`, or `none`):
+no network, no secrets in the environment, CPU and file-size limits.
 
 ## Layout
 
@@ -43,4 +50,6 @@ Both sign with hotkeys only. Reveal servers bind to 127.0.0.1 unless `--bind` sa
 - `lemma/neurons/`: validator and miner; `lemma/chain.py`: bittensor v11 adapter.
 - `lemma/miners/`: reference solutions, six adversarial miners, LLM prover.
 - `lemma/certificate.py`, `lemma/cli.py`: customer certificates and re-checking.
-- `tasks/`: five tasks across easy, medium and hard tiers.
+- `tasks/`: 11 fixed tasks across easy, medium and hard tiers.
+- `templates/`: 3 parameterised task templates. Every window gets a fresh instance of each
+  (new constants, relation or predicate names), so a published proof does not match as-is.

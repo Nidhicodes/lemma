@@ -1,0 +1,8 @@
+{
+  "task_id": "append_length_v1",
+  "prelude": "",
+  "statement": "∀ xs ys : List Nat, (impl xs ys).length = xs.length + ys.length ∧ impl [] ys = ys ∧ ∀ x : Nat, impl (x :: xs) ys = x :: impl xs ys",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

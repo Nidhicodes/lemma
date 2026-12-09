@@ -1,0 +1,8 @@
+{
+  "task_id": "count_occ_v1",
+  "prelude": "",
+  "statement": "∀ (x : Nat) (l1 l2 : List Nat), impl x [] = 0 ∧ impl x (l1 ++ l2) = impl x l1 + impl x l2 ∧ impl x l1 ≤ l1.length",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

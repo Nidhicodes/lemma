@@ -18,7 +18,7 @@ from typing import Callable
 
 from lemma.chain import BittensorChain, Chain
 from lemma.protocol import Task, make_commitment
-from lemma.tasks import load_pool, reference_solution, task_for_window
+from lemma.tasks import load_pool, load_templates, reference_solution, task_for_window, window_pool
 
 Solver = Callable[[Task], "str | None"]
 
@@ -64,8 +64,10 @@ def make_server(store: RevealStore, bind: str, port: int) -> ThreadingHTTPServer
 
 
 class Miner:
-    def __init__(self, chain: Chain, hotkey: str, pool: list[Task], solver: Solver, window_blocks: int = 100):
+    def __init__(self, chain: Chain, hotkey: str, pool: list[Task], solver: Solver, window_blocks: int = 100,
+                 templates: list[dict] | None = None):
         self.chain, self.hotkey, self.pool, self.solver = chain, hotkey, pool, solver
+        self.templates = templates or []
         self.window_blocks = window_blocks
         self.window_of_task: dict[str, int] = {}
         self.store = RevealStore(self._reveal_after, chain.block)
@@ -77,7 +79,7 @@ class Miner:
     def step(self) -> str | None:
         """Work on the current window's task once. Returns the task_id committed, if any."""
         window = self.chain.block() // self.window_blocks
-        task = task_for_window(self.pool, window)
+        task = task_for_window(window_pool(window, self.pool, self.templates), window)
         if self.window_of_task.get(task.task_id) == window:
             return None
         solution = self.solver(task)
@@ -110,7 +112,7 @@ def main() -> None:
 
     chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
     solver = reference_solution if a.solver == "reference" else llm_solver
-    miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, load_pool(), solver, a.window_blocks)
+    miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, load_pool(), solver, a.window_blocks, load_templates())
     server = make_server(miner.store, a.bind, a.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"reveal server on {a.bind}:{a.port}", flush=True)

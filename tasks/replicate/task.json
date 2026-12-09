@@ -1,0 +1,8 @@
+{
+  "task_id": "replicate_v1",
+  "prelude": "",
+  "statement": "∀ (n x : Nat), (impl n x).length = n ∧ (∀ y, y ∈ impl n x → y = x) ∧ impl (n + 1) x = x :: impl n x",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

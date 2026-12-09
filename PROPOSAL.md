@@ -120,10 +120,12 @@ that price and to solve tasks frontier models fail.
 
 `num-integer` (rust-num; about 940 million downloads on crates.io) computes the average of two
 integers without overflow as `(a & b) + ((a ^ b) >> 1)`. Lemma's Verus check proves that exact
-expression equals ⌊(a + b) / 2⌋ for every pair of u64 inputs, and rejects the obvious
-`(a + b) / 2` for possible overflow, the bug behind many broken binary searches. The spec passes
-the weak-spec check, and the result ships with a certificate. Scope: the u64 instantiation of
-the crate's generic code; signed types are not yet covered. (`python -m lemma.casestudy`)
+expression equals ⌊(a + b) / 2⌋ for every pair of u64 inputs and every pair of i64 inputs. It
+rejects the obvious `(a + b) / 2`: for u64 it can overflow, the bug behind many broken binary
+searches; for i64 it can overflow and also rounds the wrong way for odd negative sums, because
+Rust's `/` rounds toward zero. Both specs pass the weak-spec check, and each result ships with a
+certificate. Scope: the u64 and i64 instantiations of the crate's generic code; other widths
+and the ceiling variant are not yet included. (`python -m lemma.casestudy`)
 
 ## Why a proof beats a test suite
 

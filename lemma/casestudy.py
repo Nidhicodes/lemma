@@ -9,10 +9,12 @@ num-integer (rust-num) computes the floor average of two integers without overfl
     }
 
 Source: https://github.com/rust-num/num-integer/blob/master/src/average.rs
-This run checks, for u64:
+This run checks, for u64 and i64 (where `>>` is an arithmetic shift, so the result rounds
+toward negative infinity):
 1. The crate's exact expression meets the spec r == floor((a + b) / 2) for every input.
-2. The obvious `(a + b) / 2` is rejected: it overflows when a + b > u64::MAX.
-3. The spec is not weak: no trivial body (0, a, b, u64::MAX) satisfies it.
+2. The obvious `(a + b) / 2` is rejected. For u64 it can overflow. For i64 it can overflow and,
+   because Rust's `/` rounds toward zero, it is also wrong for odd negative sums.
+3. The spec is not weak: no trivial body (0, 1, MAX, a, b) satisfies it.
 """
 from __future__ import annotations
 
@@ -25,8 +27,8 @@ CRATE_EXPR = "(a & b) + ((a ^ b) >> 1)"
 NAIVE = "(a + b) / 2"
 
 
-def run() -> dict:
-    task = load_task("rs_num_integer_average_floor")
+def run(name: str = "rs_num_integer_average_floor") -> dict:
+    task = load_task(name)
     crate_body = reference_solution(task)
     assert CRATE_EXPR in crate_body
     crate = verify(task, "case-study", crate_body)
@@ -37,8 +39,12 @@ def run() -> dict:
 
 
 def main() -> None:
-    r = run()
-    print("num-integer average_floor, u64 instantiation")
+    for name, label in (("rs_num_integer_average_floor", "u64"), ("rs_num_integer_average_floor_i64", "i64")):
+        report(run(name), label)
+
+
+def report(r: dict, label: str) -> None:
+    print(f"\nnum-integer average_floor, {label} instantiation")
     print(f"spec       : {' '.join(r['task'].statement.split())}")
     print(f"crate code : {CRATE_EXPR:<28} {'VERIFIED for all inputs' if r['crate'].valid else 'REJECTED: ' + r['crate'].reason}")
     print(f"naive code : {NAIVE:<28} {'verified' if r['naive'].valid else 'REJECTED: ' + r['naive'].reason}")

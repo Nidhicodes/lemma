@@ -1,0 +1,9 @@
+{
+  "task_id": "rs_num_integer_average_floor_i64_v1",
+  "prelude": "",
+  "statement": "fn impl_fn(a: i64, b: i64) -> (r: i64)\n    ensures\n        (r as int) * 2 <= (a as int) + (b as int),\n        (a as int) + (b as int) < (r as int) * 2 + 2,",
+  "proof_name": "impl_fn",
+  "difficulty": 0.5,
+  "timeout_s": 120,
+  "lang": "rust"
+}

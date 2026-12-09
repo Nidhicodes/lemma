@@ -1,0 +1,58 @@
+import shutil
+
+import pytest
+
+from lemma.cli import validate_spec
+from lemma.limits import CheckBudget
+from lemma.tasks import load_pool, reference_solution, task_for_window, tier
+from lemma.verifier.lean_check import verify
+
+needs_lean = pytest.mark.skipif(shutil.which("lean") is None, reason="lean not installed")
+POOL = load_pool()
+
+
+def test_pool_has_every_tier():
+    assert {tier(t) for t in POOL} == {"easy", "medium", "hard"}
+
+
+def test_schedule_is_deterministic_and_covers_pool():
+    assert task_for_window(POOL, 7) == task_for_window(POOL, 7)
+    assert {task_for_window(POOL, w).task_id for w in range(200)} == {t.task_id for t in POOL}
+
+
+@needs_lean
+@pytest.mark.parametrize("task", POOL, ids=lambda t: t.task_id)
+def test_every_task_has_a_verified_reference_solution(task):
+    sol = reference_solution(task)
+    assert sol is not None
+    v = verify(task, "ref", sol)
+    assert v.valid, v.detail
+
+
+def test_budget_cooldown_after_timeout():
+    b = CheckBudget(seconds_per_window=120, timeout_cooldown_windows=2)
+    b.start_window(10)
+    assert b.allowed("m", 60)[0]
+    b.record("m", 60, timed_out=True)
+    for w in (11, 12):
+        b.start_window(w)
+        assert not b.allowed("m", 60)[0]
+    b.start_window(13)
+    assert b.allowed("m", 60)[0]
+
+
+def test_budget_caps_check_seconds_per_window():
+    b = CheckBudget(seconds_per_window=100)
+    b.start_window(1)
+    b.record("m", 50, timed_out=False)
+    assert not b.allowed("m", 60)[0]
+    b.start_window(2)
+    assert b.allowed("m", 60)[0]
+
+
+def test_spec_validation():
+    good = {"task_id": "x", "prelude": "", "statement": "∀ n, impl n = n"}
+    assert validate_spec(good) == []
+    assert validate_spec({"task_id": "x"})
+    assert validate_spec({**good, "statement": "True"})
+    assert validate_spec({**good, "prelude": "axiom bad : False"})

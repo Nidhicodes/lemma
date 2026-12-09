@@ -1,0 +1,8 @@
+{
+  "task_id": "list_sum_v1",
+  "prelude": "",
+  "statement": "impl [] = 0 ∧ ∀ (x : Nat) (xs : List Nat), impl (x :: xs) = x + impl xs",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

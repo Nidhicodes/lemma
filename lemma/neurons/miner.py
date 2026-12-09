@@ -1,0 +1,125 @@
+"""Lemma miner: solve the window's task, commit its hash on chain, serve the reveal over HTTP.
+
+    python -m lemma.neurons.miner --netuid 695 --network test --wallet lemma-ops --hotkey m1 --port 8901
+    python -m lemma.neurons.miner ... --solver llm      # LLM prover instead of reference proofs
+
+The reveal server binds to 127.0.0.1 by default. Serving validators on other machines
+needs an explicit --bind and a firewall rule, which is the operator's decision.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import secrets
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Callable
+
+from lemma.chain import BittensorChain, Chain
+from lemma.protocol import Task, make_commitment
+from lemma.tasks import load_pool, reference_solution, task_for_window
+
+Solver = Callable[[Task], "str | None"]
+
+
+class RevealStore:
+    def __init__(self, reveal_after_block: Callable[[str], int], chain_block: Callable[[], int]):
+        self._data: dict[str, tuple[str, str]] = {}
+        self._lock = threading.Lock()
+        self._reveal_after = reveal_after_block
+        self._block = chain_block
+
+    def put(self, task_id: str, solution: str, salt: str) -> None:
+        with self._lock:
+            self._data[task_id] = (solution, salt)
+
+    def get(self, task_id: str) -> tuple[str, str] | None:
+        # Withhold until the commit window closes, so nobody can copy the proof in time.
+        if self._block() < self._reveal_after(task_id):
+            return None
+        with self._lock:
+            return self._data.get(task_id)
+
+
+def make_server(store: RevealStore, bind: str, port: int) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            parts = self.path.strip("/").split("/")
+            item = store.get(parts[1]) if len(parts) == 2 and parts[0] == "reveal" else None
+            if item is None:
+                self.send_response(404)
+                self.end_headers()
+                return
+            body = json.dumps({"solution": item[0], "salt": item[1]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return ThreadingHTTPServer((bind, port), Handler)
+
+
+class Miner:
+    def __init__(self, chain: Chain, hotkey: str, pool: list[Task], solver: Solver, window_blocks: int = 100):
+        self.chain, self.hotkey, self.pool, self.solver = chain, hotkey, pool, solver
+        self.window_blocks = window_blocks
+        self.window_of_task: dict[str, int] = {}
+        self.store = RevealStore(self._reveal_after, chain.block)
+
+    def _reveal_after(self, task_id: str) -> int:
+        w = self.window_of_task.get(task_id)
+        return 0 if w is None else (w + 1) * self.window_blocks
+
+    def step(self) -> str | None:
+        """Work on the current window's task once. Returns the task_id committed, if any."""
+        window = self.chain.block() // self.window_blocks
+        task = task_for_window(self.pool, window)
+        if self.window_of_task.get(task.task_id) == window:
+            return None
+        solution = self.solver(task)
+        if solution is None:
+            return None
+        salt = secrets.token_hex(16)
+        self.window_of_task[task.task_id] = window
+        self.store.put(task.task_id, solution, salt)
+        self.chain.publish_commit(task.task_id, make_commitment(self.hotkey, task.task_id, solution, salt))
+        return task.task_id
+
+
+def llm_solver(task: Task) -> str | None:
+    from lemma.miners.llm_prover import OpenAICompatible, prove
+
+    return prove(task, OpenAICompatible.from_env()).solution
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--netuid", type=int, required=True)
+    ap.add_argument("--network", default="test")
+    ap.add_argument("--wallet", required=True)
+    ap.add_argument("--hotkey", required=True)
+    ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--bind", default="127.0.0.1")
+    ap.add_argument("--window-blocks", type=int, default=100)
+    ap.add_argument("--solver", choices=["reference", "llm"], default="reference")
+    a = ap.parse_args()
+
+    chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
+    solver = reference_solution if a.solver == "reference" else llm_solver
+    miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, load_pool(), solver, a.window_blocks)
+    server = make_server(miner.store, a.bind, a.port)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"reveal server on {a.bind}:{a.port}", flush=True)
+    while True:
+        committed = miner.step()
+        if committed:
+            print(f"committed {committed} at block {chain.block()}", flush=True)
+        time.sleep(12)
+
+
+if __name__ == "__main__":
+    main()

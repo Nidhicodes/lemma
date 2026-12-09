@@ -1,0 +1,95 @@
+"""The chain operations Lemma needs, behind a small interface.
+
+On-chain commit-reveal: a miner publishes `lemma1|<task_id>|<commitment>` as its hotkey
+commitment. The chain records the block, so every validator sees the same commit order.
+The miner then serves the solution and salt over HTTP for validators to fetch.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+PREFIX = "lemma1"
+
+
+@dataclass(frozen=True)
+class ChainCommit:
+    hotkey: str
+    uid: int
+    task_id: str
+    commitment: str
+    block: int
+
+
+@dataclass(frozen=True)
+class MinerInfo:
+    uid: int
+    hotkey: str
+    endpoint: str | None   # "ip:port" from the metagraph, if served
+
+
+def encode_commit(task_id: str, commitment: str) -> str:
+    return f"{PREFIX}|{task_id}|{commitment}"
+
+
+def decode_commit(text: str | None) -> tuple[str, str] | None:
+    if not text:
+        return None
+    parts = text.split("|")
+    if len(parts) != 3 or parts[0] != PREFIX or len(parts[2]) != 64:
+        return None
+    return parts[1], parts[2]
+
+
+class Chain(Protocol):
+    def block(self) -> int: ...
+    def miners(self) -> list[MinerInfo]: ...
+    def commits(self) -> list[ChainCommit]: ...
+    def publish_commit(self, task_id: str, commitment: str) -> None: ...
+    def set_weights(self, weights: dict[int, float]) -> None: ...
+
+
+class BittensorChain:
+    """Chain adapter on the bittensor v11 SDK. Hotkey-signed calls only: no coldkey password needed."""
+
+    def __init__(self, netuid: int, network: str, wallet: str, hotkey: str):
+        import bittensor as bt
+
+        self.bt = bt
+        self.netuid = netuid
+        self.network = network
+        self.wallet = bt.Wallet(wallet, hotkey)
+        self.wallet_name = wallet
+        self.hotkey_name = hotkey
+        self.sub = bt.Subtensor(network)
+
+    def block(self) -> int:
+        return self.sub.block
+
+    def miners(self) -> list[MinerInfo]:
+        m = self.sub.subnets.metagraph(self.netuid, commitments=False)
+        return [MinerInfo(n.uid, n.hotkey, n.axon) for n in m.neurons]
+
+    def commits(self) -> list[ChainCommit]:
+        out = []
+        for row in self.sub.identity.commitments(self.netuid):
+            decoded = decode_commit(row.get("commitment"))
+            if decoded is None or row.get("uid") is None:
+                continue
+            out.append(ChainCommit(row["hotkey"], row["uid"], decoded[0], decoded[1], int(row["block"])))
+        return out
+
+    def publish_commit(self, task_id: str, commitment: str) -> None:
+        from bittensor.intents.commitments import commitment_info
+
+        info, _ = commitment_info(encode_commit(task_id, commitment))
+        call = self.bt.calls.Commitments.set_commitment(self.netuid, info)
+        self.sub.submit_call(call, self.wallet, signer="hotkey")
+
+    def serve_endpoint(self, ip: str, port: int) -> None:
+        self.sub.execute(self.bt.ServeAxon(netuid=self.netuid, ip=ip, port=port), self.wallet)
+
+    def set_weights(self, weights: dict[int, float]) -> None:
+        self.bt.set_weights(
+            self.netuid, weights, wallet=self.wallet_name, hotkey=self.hotkey_name, network=self.network,
+        )

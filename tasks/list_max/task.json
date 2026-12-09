@@ -1,0 +1,8 @@
+{
+  "task_id": "list_max_v1",
+  "prelude": "",
+  "statement": "∀ l : List Nat, (∀ x, x ∈ l → x ≤ impl l) ∧ (l ≠ [] → impl l ∈ l)",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

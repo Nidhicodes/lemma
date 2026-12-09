@@ -43,6 +43,7 @@ class Verdict:
     reason: str
     check_seconds: float = 0.0
     axioms: list[str] = field(default_factory=list)
+    detail: str = ""      # truncated Lean output on kernel failures, for miner feedback
 
 
 def make_commitment(hotkey: str, task_id: str, solution: str, salt: str) -> str:

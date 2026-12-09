@@ -1,0 +1,124 @@
+"""Lemma validator: each window, fetch reveals for on-chain commits, verify, score, set weights.
+
+    python -m lemma.neurons.validator --netuid 695 --network test --wallet lemma --hotkey owner
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+import urllib.request
+from dataclasses import dataclass, field
+
+from lemma.chain import BittensorChain, Chain
+from lemma.limits import CheckBudget
+from lemma.protocol import Commit, Reveal, Task, Verdict
+from lemma.scoring import score_task
+from lemma.tasks import load_pool, task_for_window
+from lemma.verifier.lean_check import verify
+
+EMA_ALPHA = 0.3            # weight of the latest window in each miner's running score
+ROLLOVER_STEP = 0.5        # unsolved tasks pay 50% more each window they stay unsolved
+ROLLOVER_CAP = 3.0
+
+
+def fetch_reveal(endpoint: str, task_id: str, timeout_s: float = 10.0) -> tuple[str, str] | None:
+    try:
+        with urllib.request.urlopen(f"http://{endpoint}/reveal/{task_id}", timeout=timeout_s) as r:
+            data = json.loads(r.read(300_000))
+        return str(data["solution"]), str(data["salt"])
+    except Exception:
+        return None
+
+
+@dataclass
+class Validator:
+    chain: Chain
+    pool: list[Task]
+    window_blocks: int = 100
+    reveal_endpoints: dict[str, str] = field(default_factory=dict)   # hotkey -> ip:port override
+    budget: CheckBudget = field(default_factory=CheckBudget)
+    ema: dict[int, float] = field(default_factory=dict)
+    unsolved_streak: dict[str, int] = field(default_factory=dict)
+    fetch=staticmethod(fetch_reveal)
+
+    def window_of(self, block: int) -> int:
+        return block // self.window_blocks
+
+    def run_window(self, window: int) -> dict:
+        """Score the task of `window` from commits made inside it. Call after the window closes."""
+        task = task_for_window(self.pool, window)
+        start, end = window * self.window_blocks, (window + 1) * self.window_blocks
+        self.budget.start_window(window)
+        miners = {m.hotkey: m for m in self.chain.miners()}
+        commits = [
+            c for c in self.chain.commits()
+            if c.task_id == task.task_id and start <= c.block < end and c.hotkey in miners
+        ]
+        rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(task.task_id, 0), ROLLOVER_CAP)
+        paid_task = Task(**{**task.__dict__, "difficulty": task.difficulty * rollover})
+
+        p_commits, p_reveals, verdicts, notes = [], [], {}, {}
+        for c in commits:
+            p_commits.append(Commit(c.hotkey, task.task_id, c.commitment, float(c.block)))
+            endpoint = self.reveal_endpoints.get(c.hotkey) or miners[c.hotkey].endpoint
+            ok, why = self.budget.allowed(c.hotkey, task.timeout_s)
+            if not ok:
+                notes[c.hotkey] = why
+                continue
+            got = self.fetch(endpoint, task.task_id) if endpoint else None
+            if got is None:
+                notes[c.hotkey] = "no reveal"
+                continue
+            solution, salt = got
+            p_reveals.append(Reveal(c.hotkey, task.task_id, solution, salt, float(end)))
+            v = verify(task, c.hotkey, solution)
+            self.budget.record(c.hotkey, v.check_seconds or task.timeout_s, v.reason.startswith("timeout"))
+            verdicts[c.hotkey] = v
+            notes[c.hotkey] = v.reason
+
+        scores = score_task(paid_task, p_commits, p_reveals, verdicts, reveal_deadline=float(end))
+        solved = any(v.valid for v in verdicts.values())
+        self.unsolved_streak[task.task_id] = 0 if solved else self.unsolved_streak.get(task.task_id, 0) + 1
+
+        uid_of = {m.hotkey: m.uid for m in miners.values()}
+        for hk, m in miners.items():
+            s = scores.get(hk, 0.0)
+            self.ema[m.uid] = (1 - EMA_ALPHA) * self.ema.get(m.uid, 0.0) + EMA_ALPHA * s
+        total = sum(self.ema.values())
+        weights = {uid: v / total for uid, v in self.ema.items() if v > 0} if total > 0 else {}
+        return {
+            "window": window, "task": task.task_id, "rollover": rollover,
+            "scores": {uid_of[hk]: s for hk, s in scores.items()}, "notes": notes, "weights": weights,
+        }
+
+    def loop(self, poll_s: float = 12.0) -> None:
+        last_done = self.window_of(self.chain.block()) - 1
+        while True:
+            current = self.window_of(self.chain.block())
+            if current > last_done + 1:
+                report = self.run_window(current - 1)
+                print(json.dumps(report), flush=True)
+                if report["weights"]:
+                    self.chain.set_weights(report["weights"])
+                last_done = current - 1
+            time.sleep(poll_s)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--netuid", type=int, required=True)
+    ap.add_argument("--network", default="test")
+    ap.add_argument("--wallet", required=True)
+    ap.add_argument("--hotkey", required=True)
+    ap.add_argument("--window-blocks", type=int, default=100)
+    ap.add_argument("--reveal", action="append", default=[], help="hotkey=ip:port override, repeatable")
+    a = ap.parse_args()
+    overrides = dict(r.split("=", 1) for r in a.reveal)
+    v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), load_pool(),
+                  window_blocks=a.window_blocks, reveal_endpoints=overrides)
+    v.loop()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+{
+  "task_id": "clamp_v1",
+  "prelude": "",
+  "statement": "∀ lo hi x : Nat, lo ≤ hi → lo ≤ impl lo hi x ∧ impl lo hi x ≤ hi ∧ (lo ≤ x → x ≤ hi → impl lo hi x = x)",
+  "proof_name": "spec_holds",
+  "difficulty": 0.25,
+  "timeout_s": 60
+}

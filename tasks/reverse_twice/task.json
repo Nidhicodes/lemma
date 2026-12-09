@@ -1,0 +1,8 @@
+{
+  "task_id": "reverse_twice_v1",
+  "prelude": "",
+  "statement": "∀ l : List Nat, impl (impl l) = l ∧ (impl l).length = l.length ∧ ∀ x : Nat, impl (l ++ [x]) = x :: impl l",
+  "proof_name": "spec_holds",
+  "difficulty": 0.5,
+  "timeout_s": 60
+}

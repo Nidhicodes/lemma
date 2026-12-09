@@ -1,0 +1,9 @@
+{
+  "task_id": "rs_num_integer_average_floor_v1",
+  "prelude": "",
+  "statement": "fn impl_fn(a: u64, b: u64) -> (r: u64)\n    ensures r as int == (a as int + b as int) / 2,",
+  "proof_name": "impl_fn",
+  "difficulty": 0.5,
+  "timeout_s": 120,
+  "lang": "rust"
+}

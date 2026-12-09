@@ -116,6 +116,15 @@ that price and to solve tasks frontier models fail.
   solution hash, axioms, verifier version). A customer re-checks it with their own verifier in
   one command.
 
+## Case study: code people already ship
+
+`num-integer` (rust-num; about 940 million downloads on crates.io) computes the average of two
+integers without overflow as `(a & b) + ((a ^ b) >> 1)`. Lemma's Verus check proves that exact
+expression equals ⌊(a + b) / 2⌋ for every pair of u64 inputs, and rejects the obvious
+`(a + b) / 2` for possible overflow, the bug behind many broken binary searches. The spec passes
+the weak-spec check, and the result ships with a certificate. Scope: the u64 instantiation of
+the crate's generic code; signed types are not yet covered. (`python -m lemma.casestudy`)
+
 ## Why a proof beats a test suite
 
 The demo includes an insertion sort that silently drops duplicate values. It passes five

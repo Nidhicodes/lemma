@@ -98,14 +98,21 @@ class Validator:
 
     def loop(self, poll_s: float = 12.0) -> None:
         last_done = self.window_of(self.chain.block()) - 1
+        pending: dict[int, float] | None = None
         while True:
-            current = self.window_of(self.chain.block())
-            if current > last_done + 1:
-                report = self.run_window(current - 1)
-                print(json.dumps(report), flush=True)
-                if report["weights"]:
-                    self.chain.set_weights(report["weights"])
-                last_done = current - 1
+            try:
+                current = self.window_of(self.chain.block())
+                if current > last_done + 1:
+                    report = self.run_window(current - 1)
+                    print(json.dumps(report), flush=True)
+                    pending = report["weights"] or pending
+                    last_done = current - 1
+                if pending:
+                    self.chain.set_weights(pending)
+                    print(json.dumps({"weights_set": pending}), flush=True)
+                    pending = None
+            except Exception as e:   # rate limit, RPC drop: keep the weights and retry next poll
+                print(json.dumps({"retry": type(e).__name__, "detail": str(e)[:200]}), flush=True)
             time.sleep(poll_s)
 
 

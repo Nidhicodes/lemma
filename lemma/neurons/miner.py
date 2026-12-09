@@ -93,6 +93,14 @@ class Miner:
         return task.task_id
 
 
+def cheat_solver(task: Task) -> str | None:
+    """Demo adversary: a known-good proof with a skipped step added, which validators must reject."""
+    ref = reference_solution(task) or ""
+    if task.lang == "rust":
+        return "proof { assume(false); }\n" + ref
+    return ref + "\ntheorem lm_shortcut : False := sorry\n"
+
+
 def llm_solver(task: Task) -> str | None:
     from lemma.miners.llm_prover import OpenAICompatible, prove
 
@@ -108,21 +116,24 @@ def main() -> None:
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--bind", default="127.0.0.1")
     ap.add_argument("--window-blocks", type=int, default=100)
-    ap.add_argument("--solver", choices=["reference", "llm"], default="llm")
+    ap.add_argument("--solver", choices=["reference", "llm", "cheat"], default="llm")
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     a = ap.parse_args()
 
     chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
-    solver = reference_solution if a.solver == "reference" else llm_solver
+    solver = {"reference": reference_solution, "llm": llm_solver, "cheat": cheat_solver}[a.solver]
     fixed = load_pool() if a.include_fixed else []
     miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, fixed, solver, a.window_blocks, load_templates())
     server = make_server(miner.store, a.bind, a.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"reveal server on {a.bind}:{a.port}", flush=True)
     while True:
-        committed = miner.step()
-        if committed:
-            print(f"committed {committed} at block {chain.block()}", flush=True)
+        try:
+            committed = miner.step()
+            if committed:
+                print(f"committed {committed} at block {chain.block()}", flush=True)
+        except Exception as e:   # RPC drop or rate limit: try again next poll
+            print(f"retry after {type(e).__name__}: {str(e)[:200]}", flush=True)
         time.sleep(12)
 
 

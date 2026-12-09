@@ -150,6 +150,18 @@ def test_unsolved_task_rolls_over_and_timeouts_cool_down():
     assert r1["rollover"] == pytest.approx(1.5)
 
 
+@needs_lean
+@pytest.mark.parametrize("template", load_templates(), ids=lambda t: t["base_id"])
+def test_demo_cheat_solver_is_rejected_on_every_template(template):
+    from lemma.neurons.miner import cheat_solver
+    from lemma.tasks import instantiate
+    from lemma.verifier.lean_check import verify
+
+    task = instantiate(template, "demo-seed")
+    v = verify(task, "cheat", cheat_solver(task))
+    assert not v.valid and v.reason.startswith("policy"), v.reason
+
+
 def test_task_depends_on_block_hash_not_window_number():
     templates = load_templates()
     picks = set()

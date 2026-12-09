@@ -27,6 +27,24 @@ def test_cheating_bodies_rejected_statically(body, why):
     assert why in (check_body(body) or "")
 
 
+@pytest.mark.parametrize("body", [
+    "proof { assert(forall|i: int| 0 <= i < 3 ==> #[trigger] f(i) > 0); } lo",
+    "proof { assert(forall|i: int| #![trigger g(i)] 0 <= i ==> g(i)); } lo",
+    "proof { assert(forall|i: int| #![auto] 0 <= i ==> g(i)); } lo",
+])
+def test_trigger_annotations_are_allowed(body):
+    assert check_body(body) is None
+
+
+@pytest.mark.parametrize("body", [
+    "#[verifier::external_body] lo",
+    "#![verifier::loop_isolation(false)] lo",
+    "#[trigger_not_really] lo",
+])
+def test_other_attributes_still_rejected(body):
+    assert "attributes" in (check_body(body) or "")
+
+
 def test_comments_and_strings_do_not_trigger_policy():
     assert check_body('// assume nothing here\nlet s = "unsafe"; lo') is None
 

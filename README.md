@@ -17,6 +17,7 @@ python -m lemma.bugdemo     # a sort that passes unit tests, refuted by its spec
 lemma tasks                 # demo tasks by tier and language
 lemma verify --task rs_clamp --solution body.rs        # certificate
 lemma recheck --task rs_clamp --solution body.rs --cert body.cert.json
+lemma spec my_spec.json     # validates a customer spec; flags Rust specs trivial bodies satisfy
 python -m lemma.bench       # LLM prover over the pool (needs LEMMA_LLM_* settings)
 .venv/bin/pytest -q
 ```
@@ -54,5 +55,6 @@ no network, no secrets in the environment, CPU and file-size limits.
 - `lemma/neurons/`, `lemma/chain.py`: validator, miner, bittensor v11 adapter.
 - `lemma/miners/`: LLM prover and adversarial reference miners.
 - `lemma/certificate.py`, `lemma/cli.py`: certificates and customer re-checking.
+- `lemma/speccheck.py`: weak-spec detector (trivial bodies that satisfy a Rust spec).
 - `tasks/`: public demo and benchmark tasks (Lean and Rust). `templates/`: live task templates.
 - `reference/`: reference proofs used by tests and demos; not part of the miner package.

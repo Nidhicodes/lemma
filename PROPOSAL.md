@@ -27,8 +27,10 @@ A verified implementation of a customer's specification, in one of two languages
 Correctness is decided by the verifier, not by a model or a human judge.
 
 Example tasks: an overflow-safe balance transfer, saturating integer arithmetic at 8 to 64
-bits, binary search on a sorted vector, the maximum of a slice, an order state machine with
-terminal states, bounds-checked reads.
+bits, search in a sorted vector, the maximum of a slice, an order state machine with terminal
+states, bounds-checked reads. The hard tier needs ghost reasoning and loop invariants over
+sequences: in-place reversal, deduplicating a sorted vector, merging two sorted vectors, and
+overflow-safe prefix sums.
 
 ## Incentive mechanism
 
@@ -66,6 +68,15 @@ terminal states, bounds-checked reads.
    weights to match exactly.
 7. **Isolation.** Verifiers run with no network, a scrubbed environment (no API keys or
    wallet paths) and CPU and file-size limits; under bubblewrap on Linux validators.
+
+8. **Weak specifications are rejected before miners see them.** A proof is only as good as
+   its specification. On intake, the validator tries trivial function bodies against a
+   customer's Rust spec: constants, returning an argument unchanged, `None`, an empty or
+   copied vector, doing nothing. If Verus accepts any of them, the spec is returned with the
+   bodies that passed. A search spec that omits "None means the key is absent" is flagged
+   because `None` verifies; a reverse spec that only fixes the length is flagged because an
+   empty body verifies. This catches missing clauses, not missing efficiency: a linear scan
+   is a correct answer to a search spec, and no functional spec can require logarithmic time.
 
 ### Known limit
 
@@ -111,8 +122,9 @@ possible overflow.
 
 - On-chain writes run live on NetUID 695: weights set through timelocked commit-reveal, and a
   `lemma1|…` commitment published and read back.
-- A free model (gpt-oss-120b) solved 3 of 5 Lean benchmark tasks, both easy ones, and fixed one
-  of them from verifier feedback.
+- A free model (gpt-oss-120b) solved 3 of 5 Lean benchmark tasks, and every easy and medium
+  Rust task, mostly first try at under 1,000 tokens each. Easy and medium work is cheap to
+  mine; the hard tier is what separates strong provers, and is where the subnet earns its fee.
 - Six cheating miners score zero, the hotkey-farming attack earns nothing, and two independent
   validators produce identical weights in tests.
 

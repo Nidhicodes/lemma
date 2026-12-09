@@ -61,8 +61,11 @@ def check_body(body: str, max_bytes: int = 100_000) -> str | None:
     if len(body.encode()) > max_bytes:
         return f"body larger than {max_bytes} bytes"
     code = _strip_rust(body)
+    # Quantifier triggers only guide the SMT solver's instantiation; they cannot make an
+    # invalid proof pass, so they are the one attribute form allowed.
+    code = re.sub(r"#\[\s*trigger\s*\]|#!\[\s*trigger\b[^\]]*\]|#!\[\s*auto\s*\]", "", code)
     if "#[" in code or "#!" in code:
-        return "attributes are not allowed"
+        return "attributes are not allowed (only #[trigger], #![trigger ...] and #![auto])"
     for tok in _TOKEN.findall(code):
         if tok in BANNED:
             return f"banned token '{tok}': {BANNED[tok]}"

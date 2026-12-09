@@ -1,0 +1,9 @@
+{
+  "task_id": "rs_merge_sorted_v1",
+  "prelude": "",
+  "statement": "fn impl_fn(a: &Vec<u64>, b: &Vec<u64>) -> (r: Vec<u64>)\n    requires\n        forall|i: int, j: int| 0 <= i <= j < a.len() ==> a[i] <= a[j],\n        forall|i: int, j: int| 0 <= i <= j < b.len() ==> b[i] <= b[j],\n        a.len() + b.len() <= usize::MAX,\n    ensures\n        r.len() == a.len() + b.len(),\n        forall|i: int, j: int| 0 <= i <= j < r.len() ==> r[i] <= r[j],\n        forall|x: u64| r@.contains(x) <==> (a@.contains(x) || b@.contains(x)),",
+  "proof_name": "impl_fn",
+  "difficulty": 1.0,
+  "timeout_s": 120,
+  "lang": "rust"
+}

@@ -70,6 +70,17 @@ def cmd_spec(a: argparse.Namespace) -> int:
         print("\n".join(f"- {p}" for p in problems))
         return 1
     task = Task(**{k: data[k] for k in Task.__dataclass_fields__ if k in data})
+    if task.lang == "rust":
+        from lemma.speccheck import check_spec
+
+        report = check_spec(task)
+        if report.weak:
+            print(f"WEAK SPEC  {len(report.passing_trivial_bodies)} of {report.tried} trivial bodies satisfy it:")
+            for b in report.passing_trivial_bodies:
+                print(f"  - {b or '(empty body)'}")
+            print("Add the missing ensures clauses so that only the behaviour you want can be proved.")
+            return 2
+        print(f"spec check: none of {report.tried} trivial bodies satisfy it")
     print(f"OK  task_id={task.task_id}  digest={task.digest()}")
     return 0
 

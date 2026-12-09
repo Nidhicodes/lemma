@@ -73,11 +73,15 @@ class OpenAICompatible:
             reasoning_effort=os.environ.get("LEMMA_LLM_REASONING_EFFORT", "low") or None,
         )
 
-    def complete(self, messages: list[dict], max_rate_waits: int = 6) -> str:
+    def complete(self, messages: list[dict], max_rate_waits: int = 6, max_wait_s: float = 120.0) -> str:
         for _ in range(max_rate_waits):
             try:
                 return self._post(messages)
             except RateLimited as e:
+                if e.wait_s > max_wait_s:
+                    # A wait this long means a daily or hourly quota, not a per-minute burst.
+                    print(f"rate limit wants {e.wait_s:.0f}s; quota likely exhausted, stopping", file=sys.stderr)
+                    raise
                 print(f"rate limited, waiting {e.wait_s:.1f}s", file=sys.stderr)
                 time.sleep(e.wait_s)
         return self._post(messages)
@@ -145,6 +149,7 @@ def _retry_after(header: str | None, body: str) -> float:
 class ProverResult:
     solution: str | None
     attempts: list[Verdict] = field(default_factory=list)
+    rate_limited: bool = False
 
     @property
     def solved(self) -> bool:
@@ -182,6 +187,12 @@ Verus syntax rules:
     }
 
 - Inside specs, index a Vec with an int directly: `v[j]`, not `v[j as usize]`.
+- If Verus cannot infer a quantifier trigger, mark one term with `#[trigger]`. That and
+  `#![trigger ...]` / `#![auto]` are the only attributes allowed.
+- Use `proof { ... }` blocks with `assert(...)` and `assert forall|x| ... by { ... }` to guide
+  the verifier; `let ghost s = v@;` snapshots a value for later reasoning.
+- Standard-library helpers like `dedup`, `sort` or `iter().sum()` have no Verus spec; write
+  the loop yourself.
 
 Reply with exactly one ```rust code block and nothing else."""
 
@@ -212,7 +223,13 @@ HINTS = [
      "Verus loop syntax: write `while cond` then ONE `invariant` keyword followed by comma-"
      "separated clauses, then `decreases expr,`, and only then `{`. Never repeat `invariant` "
      "per line and never put invariants inside the loop body."),
-    (r"(ghost|spec) (code|type)|cannot use type `int`|`int` .* in exec|non-ghost",
+    (r"could not automatically infer triggers",
+     "Annotate the quantifier with a trigger: put `#[trigger]` on one term that mentions every "
+     "bound variable, e.g. `forall|i: int| 0 <= i < n ==> #[trigger] v[i] <= m`. Only "
+     "#[trigger], #![trigger ...] and #![auto] are allowed; other attributes are rejected."),
+    (r"is not supported \(note: you may be able to add a Verus",
+     "That standard-library method has no Verus specification. Write the loop yourself."),
+    (r"(ghost|spec) (code|type)|cannot use type `int`|`int` .* in exec|non-ghost|can only be used in ghost code",
      "`int` and `nat` are spec-only. Use usize or u64 for variables in running code."),
     (r"Dependent elimination failed",
      "Do induction on the list argument, or on the `Sorted` proof with `induction h`, not with `cases` on a computed term."),
@@ -262,6 +279,7 @@ def prove(
             reply = t.partial
         except RateLimited:
             print("still rate limited after retries; stopping", file=sys.stderr)
+            result.rate_limited = True
             break
         if not reply.strip():
             solution = reply

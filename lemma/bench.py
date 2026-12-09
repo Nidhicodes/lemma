@@ -25,13 +25,15 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", choices=["lean", "rust"], help="only tasks in this language")
+    ap.add_argument("--tier", choices=["easy", "medium", "hard"], help="only tasks in this tier")
     args = ap.parse_args()
     model = OpenAICompatible.from_env()
     price_in, price_out = _price("LEMMA_LLM_PRICE_IN"), _price("LEMMA_LLM_PRICE_OUT")
     stamp = int(time.time())
     log = LOG_DIR / f"prover_bench_{model.model.replace('/', '_')}_{stamp}.jsonl"
     rows = []
-    pool = [t for t in window_pool(str(stamp)) if args.lang is None or t.lang == args.lang]
+    pool = [t for t in window_pool(str(stamp))
+            if (args.lang is None or t.lang == args.lang) and (args.tier is None or tier(t) == args.tier)]
     for task in sorted(pool, key=lambda t: (t.difficulty, t.task_id)):
         p0, c0, start = model.prompt_tokens, model.completion_tokens, time.monotonic()
         r = prove(task, model, log_path=log)
@@ -43,6 +45,9 @@ def main() -> None:
         if price_in is not None and price_out is not None:
             row["usd"] = round((row["prompt_tokens"] * price_in + row["completion_tokens"] * price_out) / 1e6, 4)
         rows.append(row)
+        if r.rate_limited:
+            print("stopping the benchmark: the model's rate-limit quota is used up", flush=True)
+            break
         cost = f"  ${row['usd']}" if "usd" in row else ""
         print(f"{row['tier']:<7}{task.task_id:<22}{'SOLVED' if r.solved else 'failed':<8}"
               f"{row['attempts']} attempt(s)  {row['seconds']}s  "

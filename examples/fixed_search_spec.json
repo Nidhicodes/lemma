@@ -1,0 +1,9 @@
+{
+  "task_id": "customer_search",
+  "prelude": "",
+  "statement": "fn impl_fn(v: &Vec<u64>, key: u64) -> (r: Option<usize>)\n    requires forall|i: int, j: int| 0 <= i <= j < v.len() ==> v[i] <= v[j],\n    ensures\n        match r {\n            Some(i) => i < v.len() && v[i as int] == key,\n            None => forall|i: int| 0 <= i < v.len() ==> v[i] != key,\n        },",
+  "proof_name": "impl_fn",
+  "difficulty": 0.5,
+  "timeout_s": 120,
+  "lang": "rust"
+}

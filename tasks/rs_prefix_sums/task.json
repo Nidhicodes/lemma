@@ -1,0 +1,9 @@
+{
+  "task_id": "rs_prefix_sums_v1",
+  "prelude": "pub open spec fn sum(s: Seq<u64>) -> int\n    decreases s.len(),\n{\n    if s.len() == 0 { 0 } else { sum(s.drop_last()) + s.last() as int }\n}\n\nproof fn lemma_prefix_le(s: Seq<u64>, k: int)\n    requires 0 <= k <= s.len(),\n    ensures sum(s.subrange(0, k)) <= sum(s),\n    decreases s.len() - k,\n{\n    if k < s.len() {\n        lemma_prefix_le(s, k + 1);\n        assert(s.subrange(0, k + 1).drop_last() =~= s.subrange(0, k));\n    } else {\n        assert(s.subrange(0, k) =~= s);\n    }\n}",
+  "statement": "fn impl_fn(v: &Vec<u64>) -> (r: Vec<u64>)\n    requires sum(v@) <= u64::MAX,\n    ensures\n        r.len() == v.len(),\n        forall|i: int| 0 <= i < r.len() ==> r[i] == sum(v@.subrange(0, i + 1)),",
+  "proof_name": "impl_fn",
+  "difficulty": 1.0,
+  "timeout_s": 120,
+  "lang": "rust"
+}

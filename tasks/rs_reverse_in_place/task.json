@@ -1,0 +1,9 @@
+{
+  "task_id": "rs_reverse_in_place_v1",
+  "prelude": "",
+  "statement": "fn impl_fn(v: &mut Vec<u64>)\n    ensures\n        final(v).len() == old(v).len(),\n        forall|i: int| 0 <= i < final(v).len() ==> final(v)[i] == old(v)[final(v).len() - 1 - i],",
+  "proof_name": "impl_fn",
+  "difficulty": 1.0,
+  "timeout_s": 120,
+  "lang": "rust"
+}

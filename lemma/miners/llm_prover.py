@@ -162,9 +162,28 @@ def complete_block(reply: str) -> bool:
 
 RUST_SYSTEM_PROMPT = """You write the body of a Rust function verified with Verus. The validator \
 owns the signature and its requires/ensures; your body is placed inside it. Write only the body: \
-no signature, no outer braces. Add loop invariants and `decreases` clauses where loops need \
-them. Never use assume, admit, attributes, unsafe, use, mod or macros. Avoid arithmetic that can \
-overflow. Reply with exactly one ```rust code block and nothing else."""
+no signature, no outer braces. Never use assume, admit, attributes, unsafe, use, mod or macros. \
+Avoid arithmetic that can overflow.
+
+Verus syntax rules:
+- Running code uses machine types (usize, u64). `int` and `nat` exist only inside specs
+  (invariants, ensures, forall/exists), never as types of `let` variables.
+- A loop takes ONE `invariant` keyword followed by comma-separated clauses, then an optional
+  `decreases`, all BEFORE the opening brace:
+
+    let mut i: usize = 0;
+    while i < v.len()
+        invariant
+            i <= v.len(),
+            forall|j: int| 0 <= j < i ==> v[j] <= m,
+        decreases v.len() - i,
+    {
+        i = i + 1;
+    }
+
+- Inside specs, index a Vec with an int directly: `v[j]`, not `v[j as usize]`.
+
+Reply with exactly one ```rust code block and nothing else."""
 
 
 def task_prompt(task: Task) -> str:
@@ -189,6 +208,12 @@ HINTS = [
     (r"Function expected at",
      "That lemma is not a function of the arguments you gave it (it may be an `↔` or take "
      "implicit arguments). Prefer `by omega` or `by simp` for that step."),
+    (r"invariant [^\n]*\n[^\n]*\^|expected curly braces|unexpected token, expected `;`",
+     "Verus loop syntax: write `while cond` then ONE `invariant` keyword followed by comma-"
+     "separated clauses, then `decreases expr,`, and only then `{`. Never repeat `invariant` "
+     "per line and never put invariants inside the loop body."),
+    (r"(ghost|spec) (code|type)|cannot use type `int`|`int` .* in exec|non-ghost",
+     "`int` and `nat` are spec-only. Use usize or u64 for variables in running code."),
     (r"Dependent elimination failed",
      "Do induction on the list argument, or on the `Sorted` proof with `induction h`, not with `cases` on a computed term."),
 ]

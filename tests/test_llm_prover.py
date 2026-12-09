@@ -64,6 +64,12 @@ def test_feedback_keeps_errors_drops_warnings_and_adds_hints():
     assert "lm_insert" in msg and "Nat.le_total" in msg
 
 
+def test_verus_loop_syntax_error_gets_a_hint():
+    detail = "error: unexpected token, expected `;`\n  --> /check.rs:17:15\n   |\n17 |     invariant 0 <= i <= len;\n"
+    msg = feedback(Verdict("self", False, "verus rejected: unexpected token, expected `;`", detail=detail))
+    assert "ONE `invariant` keyword" in msg
+
+
 def test_first_error_reads_tagged_lean_errors():
     from lemma.verifier.lean_check import _first_error
     line = "/tmp/x/Check.lean:8:34: error(lean.unknownIdentifier): Unknown identifier `le_max_left`"

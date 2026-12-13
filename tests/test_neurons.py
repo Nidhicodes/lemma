@@ -19,6 +19,7 @@ class FakeChain:
         self.now = 0
         self.neurons: list[MinerInfo] = []
         self.commitments: dict[str, ChainCommit] = {}
+        self.history: list[ChainCommit] = []
         self.weights_set: list[dict] = []
         self.salt = "chain-a"
         self.owner = "owner"
@@ -41,13 +42,21 @@ class FakeView:
     def miners(self):
         return list(self.c.neurons)
 
-    def commits(self):
-        return list(self.c.commitments.values())
+    def commits(self, block=None):
+        if block is None:
+            return list(self.c.commitments.values())
+        latest = {}
+        for c in self.c.history:
+            if c.block <= block:
+                latest[c.hotkey] = c
+        return list(latest.values())
 
     def publish_commit(self, task_id, commitment):
         uid = next(n.uid for n in self.c.neurons if n.hotkey == self.hotkey)
         assert decode_commit(encode_commit(task_id, commitment)) == (task_id, commitment)
-        self.c.commitments[self.hotkey] = ChainCommit(self.hotkey, uid, task_id, commitment, self.c.now)
+        c = ChainCommit(self.hotkey, uid, task_id, commitment, self.c.now)
+        self.c.commitments[self.hotkey] = c
+        self.c.history.append(c)
 
     def set_weights(self, weights):
         self.c.weights_set.append(weights)
@@ -180,3 +189,22 @@ def test_task_depends_on_block_hash_not_window_number():
         chain.now = 5
         picks.add(miners["m"].step())
     assert len(picks) > 1   # same window number, different block hashes, different tasks
+
+
+@needs_lean
+def test_commits_survive_miners_moving_on_to_the_next_window():
+    pool = [load_task("clamp"), load_task("list_sum")]
+    sols = {t.task_id: reference_solution(t) for t in pool}
+    chain, miners, v = build(
+        {"fast": lambda t: sols[t.task_id], "cheat": lambda t: reference.proof_hole()}, pool)
+    chain.now = 10
+    miners["cheat"].step()
+    chain.now = 20
+    miners["fast"].step()
+    # Both miners commit for the next window before the validator scores this one.
+    chain.now = WINDOW + 1
+    miners["fast"].step()
+    miners["cheat"].step()
+    report = v.run_window(0)
+    assert report["weights"] == {1: pytest.approx(1.0)}
+    assert report["notes"]["cheat"].startswith("policy")

@@ -25,22 +25,25 @@ Solver = Callable[[Task], "str | None"]
 
 
 class RevealStore:
-    def __init__(self, reveal_after_block: Callable[[str], int], chain_block: Callable[[], int]):
-        self._data: dict[str, tuple[str, str]] = {}
+    """Solutions by task and window. A reveal is served only once its window has closed, and the
+    newest closed window wins, so committing the same task again in the next window does not
+    replace the reveal a validator is still scoring."""
+
+    def __init__(self, window_blocks: int, chain_block: Callable[[], int]):
+        self._data: dict[str, dict[int, tuple[str, str]]] = {}
         self._lock = threading.Lock()
-        self._reveal_after = reveal_after_block
+        self._window_blocks = window_blocks
         self._block = chain_block
 
-    def put(self, task_id: str, solution: str, salt: str) -> None:
+    def put(self, task_id: str, window: int, solution: str, salt: str) -> None:
         with self._lock:
-            self._data[task_id] = (solution, salt)
+            self._data.setdefault(task_id, {})[window] = (solution, salt)
 
     def get(self, task_id: str) -> tuple[str, str] | None:
-        # Withhold until the commit window closes, so nobody can copy the proof in time.
-        if self._block() < self._reveal_after(task_id):
-            return None
+        now = self._block()
         with self._lock:
-            return self._data.get(task_id)
+            closed = [w for w in self._data.get(task_id, {}) if (w + 1) * self._window_blocks <= now]
+            return self._data[task_id][max(closed)] if closed else None
 
 
 def make_server(store: RevealStore, bind: str, port: int) -> ThreadingHTTPServer:
@@ -72,11 +75,7 @@ class Miner:
         self.spec_store: SpecStore | None = None
         self.window_blocks = window_blocks
         self.window_of_task: dict[str, int] = {}
-        self.store = RevealStore(self._reveal_after, chain.block)
-
-    def _reveal_after(self, task_id: str) -> int:
-        w = self.window_of_task.get(task_id)
-        return 0 if w is None else (w + 1) * self.window_blocks
+        self.store = RevealStore(window_blocks, chain.block)
 
     def step(self) -> str | None:
         """Work on the current window's task once. Returns the task_id committed, if any."""
@@ -93,7 +92,7 @@ class Miner:
             return None
         salt = secrets.token_hex(16)
         self.window_of_task[task.task_id] = window
-        self.store.put(task.task_id, solution, salt)
+        self.store.put(task.task_id, window, solution, salt)
         self.chain.publish_commit(task.task_id, make_commitment(self.hotkey, task.task_id, solution, salt))
         return task.task_id
 

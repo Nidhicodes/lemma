@@ -68,7 +68,9 @@ class Validator:
         self.budget.start_window(window)
         miners = {m.hotkey: m for m in self.chain.miners()}
         commits = [
-            c for c in self.chain.commits()
+            # Read as of the window's last block: by the time it is scored, fast miners have
+            # already overwritten their commitment with one for the next window.
+            c for c in self.chain.commits(end - 1)
             if c.task_id == task.task_id and start <= c.block < end and c.hotkey in miners
         ]
         rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(base_id(task.task_id), 0), ROLLOVER_CAP)

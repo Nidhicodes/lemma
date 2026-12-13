@@ -60,8 +60,10 @@ after the queue lands use it instead of templates.
 
 ```
 .venv/bin/lemma submit examples/customer_transfer_spec.json --store specs
-.venv/bin/lemma queue --netuid 695 --wallet lemma --hotkey owner --set <digest printed above>
+.venv/bin/lemma queue --netuid 695 --wallet lemma --hotkey owner --set 8c92972b28eedf0dd1f4e30ac6de08c77f1068ac5f83c4696130beafdb9ec926
 ```
+
+That digest is `examples/customer_transfer_spec.json`; `lemma submit` prints it for any other spec.
 
 When a miner solves it, the validator report shows `"delivered": "work/deliveries/cust_....json"`,
 holding the solution and its certificate. Clear the queue with `--set ""`.

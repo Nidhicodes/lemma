@@ -11,6 +11,7 @@ export PATH="$HOME/.elan/bin:$PATH"     # Lean 4 via elan
 # Verus: unzip a release into ~/.local/verus (or set LEMMA_VERUS) and install the
 # Rust toolchain it names with rustup.
 
+python scripts/build_site.py  # builds site/index.html, the product page, from live chain data
 python -m lemma.showcase    # customer journey: spec, bug tests miss, miners, certificate
 python -m lemma.demo        # one round: honest miner paid, six cheats score zero
 python -m lemma.bugdemo     # a sort that passes unit tests, refuted by its spec

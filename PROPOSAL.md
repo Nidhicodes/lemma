@@ -127,6 +127,32 @@ Rust's `/` rounds toward zero. Both specs pass the weak-spec check, and each res
 certificate. Scope: the u64 and i64 instantiations of the crate's generic code; other widths
 and the ceiling variant are not yet included. (`python -m lemma.casestudy`)
 
+## Go-to-market
+
+1. **Wedge: widely used open-source crates.** Verify small, critical functions in popular Rust
+   libraries (arithmetic, bounds, parsing), starting with num-integer, and offer each maintainer
+   the spec, the proof and a certificate as a free pull request. Every accepted one is a public
+   reference and puts Lemma in front of the projects that depend on that crate.
+2. **First paying customers: teams where a bug costs money.** Wallet, bridge, exchange and
+   smart-contract infrastructure teams shipping Rust, and security-audit firms that can resell
+   verified functions as a premium line item in an audit.
+3. **Pricing.** Per verified function, scaled by tier (easy, medium, hard), billed only when a
+   proof is delivered. A subscription covers re-verification whenever the code changes.
+4. **Distribution.** `lemma submit` as a CLI and a CI step that fails a build when a verified
+   function's certificate no longer matches its code.
+5. **Data line.** Accepted proofs and failed attempts, labelled by the verifier, are sold as
+   training data to teams building prover models.
+
+## Scaling the network
+
+- **Checking cost does not grow with miners.** The validator checks commits in payout order,
+  several in parallel, and stops at the first batch that contains a valid proof. A window with
+  ten commits and an early valid proof costs two checks (tested).
+- **Customer specs are paid once.** A delivered spec is never paid again, and the owner
+  validator removes it from the on-chain queue automatically.
+- **Abuse is bounded per hotkey.** Check-time budgets, cooldowns after a timeout, and the
+  registration burn stop a miner from making validators do unpaid work.
+
 ## Why a proof beats a test suite
 
 The demo includes an insertion sort that silently drops duplicate values. It passes five

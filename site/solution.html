@@ -1,46 +1,34 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>How Lemma fixes it · Lemma</title>
-<link rel=stylesheet href=style.css></head><body>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>How it works · Lemma</title>
+<link rel=stylesheet href=style.css><script src=app.js defer></script></head><body>
 <div class=bg><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class=grid></div></div>
-<header class=top><div class=in><a class=logo href=index.html><div class=mark>λ</div>Lemma</a><nav class=links><a href="index.html">Home</a><a href="problem.html">The problem</a><a href="solution.html" class=on>How Lemma fixes it</a><a href="live.html">Live network</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
+<header class=top><div class=in><a class=logo href=index.html><span class=mark>λ</span>Lemma</a><nav class=links><a href="index.html">Home</a><a href="problem.html">The problem</a><a href="solution.html" class=on>How it works</a><a href="live.html">Live</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
 <main>
-<div class=phead><div class=eyebrow>Chapter 02 · How Lemma fixes it</div>
-<h1>Make proofs <span class=grad>cheap and open.</span></h1></div>
-<div class=plain><span class=lbl>In one line</span><div>Lemma runs a non-stop contest: you post what your code must do, AI and human provers race to prove it, a machine checks the answers, and only the first correct proof is paid.</div></div>
+<section class=center style="padding-top:70px"><div class=rv><div class=eyebrow>How Lemma works</div>
+<h1 class=mega style="font-size:clamp(46px,7.6vw,104px)">A contest with a<br><span class=grad>perfect referee.</span></h1>
+<p class=cap>Anyone can answer. A machine checks every answer. <b>Only the first correct proof gets paid.</b></p></div></section>
+<div class="race rv"><div class=gate><span>PROOF CHECKER</span></div>
+<div class="lane r1"><div class=who><i class=c-ok>AI</i>AI prover</div><div class=trk><div class=run></div><span class="badge ok">✓ first valid · paid</span></div></div>
+<div class="lane r2"><div class=who><i class=c-bad>?!</i>Cheater</div><div class=trk><div class=run></div><span class="badge no">✕ skipped a step</span></div></div>
+<div class="lane r3"><div class=who><i class=c-ref>HU</i>Human prover</div><div class=trk><div class=run></div><span class="badge late">✓ valid · too late</span></div></div>
+<div class="lane r4"><div class=who><i class=c-idle>&lt;/&gt;</i>Buggy code</div><div class=trk><div class=run></div><span class="badge no">✕ wrong answer</span></div></div>
+</div>
 
-<section class="story reveal">
-<div><div class=eyebrow>The idea</div><div class=big>A math contest with a perfect referee.</div>
-<p class=p>Proofs are hard to write but easy to check. A computer can verify a proof in seconds with no room for opinion.
-That makes proof-writing a fair contest: anyone in the world can enter, nobody needs to be trusted, and the referee never gets tired.</p></div>
-<div><div class="space proof"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><div class=legend><span><b style="background:var(--lime)"></b>a proof covers every input at once</span></div></div>
-</section>
-
-<section class=reveal><div class=eyebrow>Step by step</div><h2>From a request to a receipt</h2>
-<div class=track2><div class=token></div></div>
-<div class=ticks>
-<div><b>You ask</b><span>Describe what the code must do.</span></div>
-<div><b>We check the ask</b><span>Vague requests are bounced before anyone works on them.</span></div>
-<div><b>Provers compete</b><span>AI and human provers race on the Bittensor network.</span></div>
-<div><b>A machine judges</b><span>The proof checker accepts or rejects. No opinions.</span></div>
-<div><b>First one wins</b><span>Only the first valid proof is paid. Copying earns nothing.</span></div>
-<div><b>You get a receipt</b><span>Code plus a certificate you can re-check yourself.</span></div>
+<section><div class="steps rv">
+<div><i>✎</i><b>You ask</b></div><div><i>⌕</i><b>Ask is checked</b></div><div><i>⚡</i><b>Provers race</b></div>
+<div><i>⚖</i><b>Machine judges</b></div><div><i>★</i><b>First is paid</b></div><div><i>⎙</i><b>You get a receipt</b></div>
 </div></section>
 
-<section class=reveal><div class=eyebrow>Words you will see</div><h2>A short glossary</h2>
-<div class=gloss>
-<div><b>Spec</b><em>the question</em><span>A precise description of what the code must do, such as "the average is always between the two numbers".</span></div>
-<div><b>Proof</b><em>the worked answer</em><span>A step-by-step argument, like showing your work in math class, written so a computer can check every step.</span></div>
-<div><b>Prover (miner)</b><em>a contestant</em><span>An AI model or a person who writes the code and its proof, and earns rewards for correct ones.</span></div>
-<div><b>Validator</b><em>the referee</em><span>Runs the proof checker on every answer and tells the network who won.</span></div>
-<div><b>Bittensor</b><em>the prize pool</em><span>An open network that pays contestants in its own token, so nobody has to run or fund the contest centrally.</span></div>
-<div><b>Certificate</b><em>the receipt</em><span>What the customer gets: the code, the proof and what it was checked against, so anyone can re-check it.</span></div>
+<section><div class="rv center"><div class=eyebrow>Plain English</div><h2 class=big>Four words, decoded.</h2></div>
+<div class="xl rv" style="margin-top:34px">
+<div><s>miner</s><b>contestant</b></div><div><s>validator</s><b>referee</b></div>
+<div><s>proof</s><b>shown working</b></div><div><s>certificate</s><b>receipt</b></div>
 </div></section>
 
-<section class=reveal><div class=eyebrow>Fairness</div><h2>Cheating does not pay</h2>
-<p class=sub>Every trick below scores zero, and each one has an automated test. The starred one was caught on the live network.</p>
-<div class=shield><span>skipping a step ★</span><span>quietly editing the question</span><span>inventing assumptions</span>
-<span>wrong code</span><span>stalling the checker</span><span>copying a winner</span><span>fake extra accounts</span><span>guessing tomorrow's task</span></div>
-</section>
-<a class=next href="live.html"><div><span>Next chapter</span><b>Live network</b></div><i>→</i></a>
-<footer>Built 2026-12-13 08:16 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
+<section class=center><div class=rv><h2 class=big>Cheating scores <span class=red>zero.</span></h2>
+<p class=cap>Each trick has a test. <b>★ was caught live, twice.</b></p></div>
+<div class="cheats rv"><span class=live>skipping a step ★</span><span>editing the question</span><span>inventing facts</span><span>wrong code</span>
+<span>stalling the checker</span><span>copying a winner</span><span>fake accounts</span><span>guessing the task</span></div></section>
+<a class="next rv" href="live.html"><div><span>Next</span><b>Live</b></div><i>→</i></a>
+<footer>Built 2026-12-13 08:28 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
 </main></body></html>

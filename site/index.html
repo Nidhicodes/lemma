@@ -1,27 +1,32 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Proofs, not promises · Lemma</title>
-<link rel=stylesheet href=style.css></head><body>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Code lies. Proofs don&#x27;t. · Lemma</title>
+<link rel=stylesheet href=style.css><script src=app.js defer></script></head><body>
 <div class=bg><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class=grid></div></div>
-<header class=top><div class=in><a class=logo href=index.html><div class=mark>λ</div>Lemma</a><nav class=links><a href="index.html" class=on>Home</a><a href="problem.html">The problem</a><a href="solution.html">How Lemma fixes it</a><a href="live.html">Live network</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
+<header class=top><div class=in><a class=logo href=index.html><span class=mark>λ</span>Lemma</a><nav class=links><a href="index.html" class=on>Home</a><a href="problem.html">The problem</a><a href="solution.html">How it works</a><a href="live.html">Live</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
 <main>
-<div class=hero><span class=pill><span class=dot></span>Live on Bittensor testnet · NetUID 695 · block 8,650,468</span>
-<h1>Software you trust<br><span class=grad>can quietly be wrong.</span></h1>
-<p class=lede>Banks, planes and hospitals run on code that was <b style="color:var(--ink)">tested</b>, not <b style="color:var(--ink)">proven</b>.
-Tests try a few examples. The bug is usually in an example nobody tried.</p>
-<div class=plain><span class=lbl>In one line</span><div>Lemma is an open network where AI and people compete to <b>prove</b> a piece of code is correct for every possible input, and a machine checks every answer.</div></div>
-</div>
-<section class=reveal><div class=eyebrow>The story in three chapters</div><h2>Start here</h2><p class=sub>Each page takes about a minute. No coding knowledge needed.</p>
-<div class=chapters>
-<a href=problem.html><div class=n>01</div><b>The problem</b><span>Why code that passes every test still breaks, with a demo you can watch and three real incidents.</span></a>
-<a href=solution.html><div class=n>02</div><b>How Lemma fixes it</b><span>A contest with a perfect referee: anyone can answer, only a checked proof gets paid.</span></a>
-<a href=live.html><div class=n>03</div><b>It is already running</b><span>Real rounds on the Bittensor network: a proof paid, a cheat caught, a customer served.</span></a>
+<section class="screen split">
+<div><span class=pill><span class=dot></span>Live on Bittensor · NetUID 695</span>
+<h1 class=mega style="margin-top:22px;font-size:clamp(54px,7.4vw,112px)">Code lies.<br><span class=grad>Proofs don't.</span></h1>
+<p class=cap>The textbook way to average two numbers gives the wrong answer. <b>See for yourself →</b></p></div>
+<div class="toy rv"><div class=hd><span>a box that holds 0 – 255</span><i>● try it</i></div>
+<div class=sl><b>a</b><input id=a type=range min=0 max=255 value=200 aria-label="first number"><output data-k=a>200</output></div>
+<div class=sl><b>b</b><input id=b type=range min=0 max=255 value=150 aria-label="second number"><output data-k=b>150</output></div>
+<div class=meter><div class=lab><span>a + b = <b data-k=sum>350</b></span><span>box limit 255</span></div>
+<div class=bar2><div class=fill></div><div class=spill></div><div class=lim></div><span class=tag>255</span></div></div>
+<div class=note>overflow: <span data-k=sum></span> doesn't fit, it wraps to <span data-k=wrap></span></div>
+<div class=outs>
+<div class="out bad"><div class=k>textbook · (a + b) / 2</div><div class=v data-k=bad>47</div>
+<div class=s><span class=y>✓ correct</span><span class=x>✕ real answer is <span data-k=truth>175</span></span></div></div>
+<div class="out good"><div class=k>proven by Lemma</div><div class=v data-k=good>175</div><div class=s>✓ always correct</div></div>
+</div><div class=hint>Drag the sliders. Push the sum past 255.</div></div>
+</section>
+<div class=ticker><div><span><b>3</b> rounds judged on chain</span><span><b>3</b> proofs accepted</span><span><b>2</b> cheats caught</span><span><b>1</b> certificate delivered</span><span>NetUID <b>695</b> · Bittensor testnet</span><span><b>block 8,650,530</b></span><span><b>3</b> rounds judged on chain</span><span><b>3</b> proofs accepted</span><span><b>2</b> cheats caught</span><span><b>1</b> certificate delivered</span><span>NetUID <b>695</b> · Bittensor testnet</span><span><b>block 8,650,530</b></span></div></div>
+<section class=center><div class=rv><div class=eyebrow>Three stops, one minute each</div><h2 class=big>The story</h2></div>
+<div class="journey rv" style="margin-top:50px">
+<a href=problem.html><div class=n>1</div><b>The problem</b><span>Why tested code still breaks</span></a>
+<a href=solution.html><div class=n>2</div><b>How it works</b><span>A contest with a perfect referee</span></a>
+<a href=live.html><div class=n>3</div><b>It's live</b><span>Real rounds, real cheats caught</span></a>
 </div></section>
-<div class="stats reveal">
-<div class=card><div class=k>Rounds judged live</div><div class=v>2</div></div>
-<div class=card><div class=k>Proofs accepted</div><div class=v>2</div></div>
-<div class=card><div class=k>Cheats caught</div><div class=v>1</div></div>
-<div class=card><div class=k>Certificates delivered</div><div class=v>1</div></div>
-</div>
-<a class=next href="problem.html"><div><span>Next chapter</span><b>The problem</b></div><i>→</i></a>
-<footer>Built 2026-12-13 08:16 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
+<a class="next rv" href="problem.html"><div><span>Next</span><b>The problem</b></div><i>→</i></a>
+<footer>Built 2026-12-13 08:28 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
 </main></body></html>

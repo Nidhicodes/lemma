@@ -1,74 +1,36 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>The problem · Lemma</title>
-<link rel=stylesheet href=style.css></head><body>
+<link rel=stylesheet href=style.css><script src=app.js defer></script></head><body>
 <div class=bg><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class=grid></div></div>
-<header class=top><div class=in><a class=logo href=index.html><div class=mark>λ</div>Lemma</a><nav class=links><a href="index.html">Home</a><a href="problem.html" class=on>The problem</a><a href="solution.html">How Lemma fixes it</a><a href="live.html">Live network</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
+<header class=top><div class=in><a class=logo href=index.html><span class=mark>λ</span>Lemma</a><nav class=links><a href="index.html">Home</a><a href="problem.html" class=on>The problem</a><a href="solution.html">How it works</a><a href="live.html">Live</a><a href="evidence.html">Evidence</a><a href="business.html">Business</a></nav></div></header>
 <main>
-<div class=phead><div class=eyebrow>Chapter 01 · The problem</div>
-<h1>Code breaks in the cases <span class=grad>nobody tried.</span></h1></div>
-<div class=plain><span class=lbl>In one line</span><div>Computers keep numbers in fixed-size boxes. When a number grows too big for its box, it silently wraps around to a wrong value, and ordinary testing rarely catches it.</div></div>
-
-<section class="story reveal">
-<div><div class=eyebrow>Something you have seen</div>
-<div class=big>An odometer that rolls over.</div>
-<p class=p>A car's odometer counts up fine for years. Then one day it reads <b>999,999</b>, and the next mile shows
-<b>000,000</b>. The car did not go backwards. The counter simply ran out of room. Every number inside a computer has the same limit.</p></div>
-<div><div class=odo><div class="wheel w1"><div><span>9</span><span>0</span></div></div><div class="wheel w2"><div><span>9</span><span>0</span></div></div><div class="wheel w3"><div><span>9</span><span>0</span></div></div><div class="wheel w1"><div><span>9</span><span>0</span></div></div><div class="wheel w2"><div><span>9</span><span>0</span></div></div><div class="wheel w3"><div><span>9</span><span>0</span></div></div></div>
-<div class=odo-cap><span>counting normally</span><span class=bad style="color:var(--red)">ran out of room: wrong answer</span></div></div>
+<section class="screen split">
+<div class=rv><div class=eyebrow>The problem</div><h1 class=big style="font-size:clamp(46px,7vw,92px)">Every number<br>lives in a <span class=grad>box.</span></h1>
+<p class=cap>When the box fills up, the number rolls over to a wrong value. Silently. <b>Like an odometer.</b></p></div>
+<div class="rv center"><div class=odo><div class="wheel w1"><div><span>9</span><span class=z>0</span></div></div><div class="wheel w2"><div><span>9</span><span class=z>0</span></div></div><div class="wheel w3"><div><span>9</span><span class=z>0</span></div></div><div class="wheel w4"><div><span>9</span><span class=z>0</span></div></div><div class="wheel w5"><div><span>9</span><span class=z>0</span></div></div><div class="wheel w6"><div><span>9</span><span class=z>0</span></div></div></div></div>
 </section>
 
-<section class=reveal><div class=eyebrow>The same thing, inside a computer</div>
-<h2>Average two numbers in a box that holds up to 255</h2>
-<p class=sub>Real boxes are bigger, but they fill up the same way. Here the box is small so you can watch it happen.</p>
-<div class=ovf>
-<div class=lane><h4>The textbook way</h4><div class=cap>add first, then halve</div>
-<div class="line l1"><span class=box>200</span>+<span class=box>150</span></div>
-<div class="line l2"><span class="box spill">350</span><small>too big for the box</small></div>
-<div class=gauge><i></i></div>
-<div class="line l3"><span class=box>94</span><small>it wraps around, like the odometer</small></div>
-<div class="line l4">÷ 2 = <span class=box>47</span></div>
-<div class="res bad">47 is wrong. The real average is 175.</div></div>
-<div class=lane><h4>The careful way</h4><div class=cap>never lets the box overflow</div>
-<div class="line l1"><span class=box>200</span><small>and</small><span class=box>150</span></div>
-<div class="line l2"><small>the part they share</small><span class=box>128</span></div>
-<div class="line l3"><small>plus half of the rest</small><span class=box>47</span></div>
-<div class="line l4">= <span class=box>175</span></div>
-<div class="res good">175, for every pair of numbers. Lemma proved it.</div></div>
-</div></section>
-
-<section class=reveal><div class=eyebrow>It has already happened</div>
-<h2>Numbers outgrowing their box, in the real world</h2>
-<p class=sub>Each of these systems was tested before it shipped. Each card links to the original report.</p>
-<div class=inc>
+<section><div class=rv><div class=eyebrow>Not hypothetical</div><h2 class=big>It has already happened.</h2></div>
+<div class="tl rv">
 <a href="https://people.eecs.berkeley.edu/~demmel/ma221_Fall04/ariane5rep.html" target=_blank rel="noopener noreferrer">
-<div class=yr>1996</div><b>A rocket destroyed 40 seconds after launch</b>
-<span>Ariane 5's first flight broke up when a speed value was too large for the 16-bit box it was copied into.</span><em>Inquiry board report →</em></a>
+<div class=yr>1996</div><b>A rocket blew up 40 seconds after launch.</b><em>Ariane 5 · inquiry report ↗</em></a>
 <a href="https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/" target=_blank rel="noopener noreferrer">
-<div class=yr>2006</div><b>The textbook average, broken in Java</b>
-<span>Java's standard search code computed (low + high) / 2. On very large lists the sum overflowed, the exact bug from the demo above.</span><em>Google Research blog →</em></a>
+<div class=yr>2006</div><b>Java's textbook average broke on big lists.</b><em>Google Research ↗</em></a>
 <a href="https://www.transportation.gov/regulations/federal-register-documents/2015-10066" target=_blank rel="noopener noreferrer">
-<div class=yr>2015</div><b>A plane that had to be rebooted every 248 days</b>
-<span>A counter in the Boeing 787's power units would overflow after 248 days powered on and could cut all AC power. The FAA ordered regular restarts.</span><em>FAA directive →</em></a>
+<div class=yr>2015</div><b>A Boeing 787 had to reboot every 248 days.</b><em>FAA directive ↗</em></a>
 </div></section>
 
-<section class="story reveal">
-<div><div class="space"><i class=""></i><i class=""></i><i class=""></i><i class="t"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="t"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="t"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="t"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="x"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="t"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="t"></i></div><div class=legend><span><b style="background:var(--cyan)"></b>inputs the tests tried</span>
-<span><b style="background:var(--red)"></b>the input that breaks</span></div></div>
-<div><div class=eyebrow>Why testing misses it</div>
-<div class=big>A test checks a few inputs. The bug hides in the rest.</div>
-<p class=p>Every square is one possible input. A good test suite tries a few dozen. Real programs have more possible inputs than
-there are atoms in the universe, so the broken one is usually somewhere nobody looked.
-Our own demo has a sort that <b>passes all five of its tests</b> and still loses data.</p></div>
+<section><div class=rv><div class=eyebrow>Why testing misses it</div><h2 class=big>Tests try a few.<br>Bugs hide in the rest.</h2></div>
+<div class="spacewrap rv"><canvas id=space aria-label="Grid of possible inputs: tests light a few, one hidden input fails, then a proof covers all"></canvas></div>
+<div class=spacecap><div class=ph id=spacecap>A test suite tries a handful of inputs…</div>
+<div class=legend><span><i style="background:var(--cyan)"></i>tested</span><span><i style="background:var(--red)"></i>bug</span><span><i style="background:var(--lime)"></i>proven</span></div></div>
 </section>
 
-<section class=reveal><div class=eyebrow>Testing versus proving</div><h2>Two ways to trust a bridge</h2>
-<p class=sub>The difference between a test and a proof, without code.</p>
-<div class=vs>
-<div class="card badc"><span class="tag bad">a test</span><h3>Drive a few trucks over it</h3>
-<ul><li>Shows it held for those trucks, on that day.</li><li>Says nothing about the truck you did not try.</li><li>Cheap, so everyone does it.</li></ul></div>
-<div class="card good"><span class="tag ok">a proof</span><h3>Show the math for any load up to the limit</h3>
-<ul><li>Covers every truck, including ones not built yet.</li><li>A machine checks every step, so nobody has to take it on faith.</li><li>Slow, rare expert work today, so almost no software gets one.</li></ul></div>
-</div></section>
-<a class=next href="solution.html"><div><span>Next chapter</span><b>How Lemma fixes it</b></div><i>→</i></a>
-<footer>Built 2026-12-13 08:16 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
+<section class="vs2 rv">
+<div class=side><div class="ico red">✕</div><h3>A test</h3><p>Drive three trucks over a bridge. It held, for those three.</p></div>
+<div class=or>VS</div>
+<div class=side style="border-color:rgba(163,230,53,.4)"><div class="ico lime">✓</div><h3>A proof</h3><p>Do the math for every truck. A machine checks it.</p></div>
+</section>
+<a class="next rv" href="solution.html"><div><span>Next</span><b>How it works</b></div><i>→</i></a>
+<footer>Built 2026-12-13 08:28 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
 </main></body></html>

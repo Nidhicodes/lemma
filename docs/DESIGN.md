@@ -136,7 +136,7 @@ by grinding salts or addresses.
 | Commit-reveal | Miners reveal over HTTP only after the window closes; validators read commits at the window's second-to-last block, so a fast miner overwriting its slot can't hide an earlier commit | Live |
 | Weights | Set every window within the subnet's 100-block rate limit, through timelocked commit-reveal | Live |
 | Registration burn | Raises the price of fake hotkeys | Live (network default) |
-| Emissions | Yuma consensus turns validator weights into miner incentive | Under review, see below |
+| Emissions | Yuma consensus turns validator weights into miner incentive | Live: m1 incentive 1.0 at block 8,650,850 |
 
 ### Evidence from the live network
 
@@ -146,13 +146,19 @@ by grinding salts or addresses.
 | 86502 | Customer spec: overflow-safe transfer (Rust) | m2 (cheater) rejected for `assume`; m1 verified; certificate delivered; spec dequeued |
 | 86504 | `capped_sum` (Lean) | m2 rejected for `sorry`; m1 verified and paid |
 
-Each round set weights `{m1: 1.0}`. The chain currently reports incentive 0.0 for m1 and 1.0
-for the owner uid. We are investigating how Yuma consensus treats a single-validator testnet
-subnet before claiming miner emissions.
+Each round set weights `{m1: 1.0}`. At the payout after those weights were stored, the chain
+gave the honest miner the whole incentive and the cheater nothing (block 8,650,850):
+
+| UID | Neuron | Incentive | Dividends |
+|---|---|---|---|
+| 0 | validator (owner) | 0.0 | 1.0 |
+| 1 | m1, honest LLM prover | 1.0 | 0.0 |
+| 2 | m2, cheater | 0.0 | 0.0 |
+| 3 | m3, standby | 0.0 | 0.0 |
 
 ### Integration steps after the hackathon
 
-1. **Confirm miner emissions** on testnet with weights from more than one validator.
+1. **A second validator** on testnet, so emissions follow more than one validator's weights.
 2. **Reveal endpoints from the metagraph.** The chain adapter already publishes a miner's
    reveal address with `ServeAxon`, and the validator reads endpoints from the metagraph. The
    live demo used local overrides (`--reveal hotkey=127.0.0.1:port`) because every neuron ran
@@ -168,7 +174,7 @@ subnet before claiming miner emissions.
 | Phase | Goal | Work |
 |---|---|---|
 | **Done (hackathon)** | A working subnet | Validator, honest LLM miner and cheating miners; Lean 4 and Verus; unpredictable tasks; on-chain commit-reveal; customer queue and certificates; weak-spec detector; winner-only scoring; two-validator agreement test; 160 automated tests; num-integer case study; live rounds on NetUID 695 |
-| **Next: open the network** | Outside participants | Confirm emissions; serve reveal endpoints through the metagraph; miner and validator guides; a second independent validator; private template sets; Linux bubblewrap sandbox tested end to end |
+| **Next: open the network** | Outside participants | Outside miners; serve reveal endpoints through the metagraph; miner and validator guides; a second independent validator; private template sets; Linux bubblewrap sandbox tested end to end |
 | **Then: first customers** | Real specs, real payment | Free proofs for small, critical functions in popular Rust crates, offered to maintainers as pull requests; paid pilots with wallet, bridge, exchange and audit teams; a CI step that fails a build when proven code changes without a new proof |
 | **Later: compounding** | Revenue beyond per-proof fees | Re-verification subscriptions; accepted and failed proofs, labelled by the verifier, sold as training data for prover models; revenue used to buy back the subnet token |
 

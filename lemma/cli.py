@@ -31,9 +31,10 @@ def cmd_tasks(_: argparse.Namespace) -> int:
 def cmd_verify(a: argparse.Namespace) -> int:
     task = load_task(a.task)
     solution = Path(a.solution).read_text()
-    cert = issue(task, solution, checked_by="lemma-cli")
+    why: list[str] = []
+    cert = issue(task, solution, checked_by="lemma-cli", reasons=why)
     if cert is None:
-        print("NOT VERIFIED")
+        print("NOT VERIFIED  " + (why[0] if why else ""))
         return 1
     out = Path(a.out or (Path(a.solution).with_suffix(".cert.json")))
     out.write_text(cert.to_json())

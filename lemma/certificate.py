@@ -51,10 +51,14 @@ def checker_version(task: Task, lean_bin: str | None = None) -> str:
     return lean_version(lean_bin)
 
 
-def issue(task: Task, solution: str, checked_by: str, lean_bin: str | None = None) -> Certificate | None:
-    """Check the solution and return a certificate, or None if it does not verify."""
+def issue(task: Task, solution: str, checked_by: str, lean_bin: str | None = None,
+          reasons: list[str] | None = None) -> Certificate | None:
+    """Check the solution and return a certificate, or None if it does not verify.
+    Pass a list as `reasons` to receive the rejection reason."""
     v = verify(task, checked_by, solution, lean_bin)
     if not v.valid:
+        if reasons is not None:
+            reasons.append(v.reason)
         return None
     return Certificate(
         task_id=task.task_id, task_digest=task.digest(), statement=task.statement,
@@ -70,4 +74,5 @@ def recheck(cert: Certificate, task: Task, solution: str, lean_bin: str | None =
     if cert.solution_sha256 != sha256_text(solution):
         return False, "solution does not match the certificate"
     v = verify(task, "customer", solution, lean_bin)
-    return (True, "verified by your local Lean") if v.valid else (False, f"local Lean rejected it: {v.reason}")
+    checker = "Verus" if task.lang == "rust" else "Lean"
+    return (True, f"verified by your local {checker}") if v.valid else (False, f"local {checker} rejected it: {v.reason}")

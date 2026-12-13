@@ -80,5 +80,5 @@ you solve.
 Test a solution locally before mining:
 
 ```
-PATH="$HOME/.elan/bin:$PATH" .venv/bin/lemma verify --task <task file> --solution <solution file>
+PATH="$HOME/.elan/bin:$PATH" .venv/bin/lemma verify --task <task name, e.g. rs_transfer> --solution <solution file>
 ```

@@ -145,7 +145,7 @@ by grinding salts or addresses.
 | 86501 | `saturating_add` (Lean) | m1 (LLM prover) verified and paid |
 | 86502 | Customer spec: overflow-safe transfer (Rust) | m2 (cheater) rejected for `assume`; m1 verified; certificate delivered; spec dequeued |
 | 86504 | `capped_sum` (Lean) | m2 rejected for `sorry`; m1 verified and paid |
-| 86505–86509 | Five more template tasks (Lean) | m1 verified and paid every round; m2 rejected every round |
+| 86505–86509 | Five more template tasks (one Rust, four Lean) | m1 verified and paid every round; m2 rejected every round |
 
 Each round set weights `{m1: 1.0}`. At the payout after those weights were stored, the chain
 gave the honest miner the whole incentive and the cheater nothing (block 8,650,850):

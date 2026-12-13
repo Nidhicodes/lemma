@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import time
 import urllib.request
 from dataclasses import dataclass, field
@@ -55,6 +56,7 @@ class Validator:
     unsolved_streak: dict[str, int] = field(default_factory=dict)
     spec_store: SpecStore | None = None   # customer specs; queue is read from the owner's commitment
     deliveries: str | None = None         # where winning solutions and certificates are written
+    reports: str | None = None            # append each window report here as one JSON line
     fetch=staticmethod(fetch_reveal)
 
     def window_of(self, block: int) -> int:
@@ -73,6 +75,11 @@ class Validator:
             c for c in self.chain.commits(end - 1)
             if c.task_id == task.task_id and start <= c.block < end and c.hotkey in miners
         ]
+        # A customer spec is paid once. If it is still queued after delivery, nobody earns it again.
+        already = bool(task.task_id.startswith("cust_") and self.deliveries
+                       and (Path(self.deliveries) / f"{task.task_id}.json").exists())
+        if already:
+            commits = []
         rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(base_id(task.task_id), 0), ROLLOVER_CAP)
         paid_task = Task(**{**task.__dict__, "difficulty": task.difficulty * rollover})
 
@@ -109,6 +116,12 @@ class Validator:
             cert = Certificate(task.task_id, task.digest(), task.statement, sha256_text(sol), v.axioms,
                                checker_version(task), round(v.check_seconds, 2), int(time.time()), "lemma-validator")
             delivered = str(deliver(self.deliveries, task, sol, cert.to_json(), winner))
+        dequeued = False
+        if (delivered or already) and hasattr(self.chain, "dequeue_spec"):
+            try:
+                dequeued = self.chain.dequeue_spec(task.task_id)
+            except Exception as e:   # a failed dequeue only costs a repeat window; payment is already blocked
+                notes["_dequeue"] = f"failed: {type(e).__name__}"
 
         uid_of = {m.hotkey: m.uid for m in miners.values()}
         for hk, m in miners.items():
@@ -116,11 +129,17 @@ class Validator:
             self.ema[m.uid] = (1 - EMA_ALPHA) * self.ema.get(m.uid, 0.0) + EMA_ALPHA * s
         total = sum(self.ema.values())
         weights = {uid: v / total for uid, v in self.ema.items() if v > 0} if total > 0 else {}
-        return {
+        report = {
             "window": window, "task": task.task_id, "rollover": rollover,
             "scores": {uid_of[hk]: s for hk, s in scores.items()}, "notes": notes, "weights": weights,
-            "delivered": delivered,
+            "delivered": delivered, "already_delivered": already, "dequeued": dequeued,
+            "lang": task.lang, "difficulty": task.difficulty, "at": int(time.time()),
         }
+        if self.reports:
+            Path(self.reports).parent.mkdir(parents=True, exist_ok=True)
+            with open(self.reports, "a") as f:
+                f.write(json.dumps(report) + "\n")
+        return report
 
     def loop(self, poll_s: float = 12.0) -> None:
         last_done = self.window_of(self.chain.block()) - 1
@@ -152,6 +171,7 @@ def main() -> None:
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     ap.add_argument("--spec-store", help="directory or URL of customer specs")
     ap.add_argument("--deliveries", default="work/deliveries", help="where to write solved customer specs")
+    ap.add_argument("--reports", default="work/reports.jsonl", help="append window reports here")
     ap.add_argument("--reveal", action="append", default=[], help="hotkey=ip:port override, repeatable")
     a = ap.parse_args()
     overrides = dict(r.split("=", 1) for r in a.reveal)
@@ -159,7 +179,8 @@ def main() -> None:
     v = Validator(BittensorChain(a.netuid, a.network, a.wallet, a.hotkey), fixed,
                   window_blocks=a.window_blocks, reveal_endpoints=overrides,
                   templates=load_templates(),
-                  spec_store=SpecStore(a.spec_store) if a.spec_store else None, deliveries=a.deliveries)
+                  spec_store=SpecStore(a.spec_store) if a.spec_store else None, deliveries=a.deliveries,
+                  reports=a.reports)
     v.loop()
 
 

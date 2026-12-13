@@ -82,3 +82,27 @@ def test_submit_rejects_weak_rust_spec(tmp_path, capsys):
     f.write_text(json.dumps({**weak, "statement": t.statement}))
     assert cli_main(["submit", str(f), "--store", str(tmp_path / "s")]) == 0
     assert "SUBMITTED" in capsys.readouterr().out
+
+
+@needs_lean
+def test_delivered_spec_is_not_paid_twice(tmp_path):
+    spec = clamp_spec()
+    store = SpecStore(str(tmp_path / "specs"))
+    digest = store.put(spec)
+    task = spec_to_task(spec)
+    solution = reference_solution(load_task("clamp"))
+    chain, miners, v = build({"honest": lambda t: solution if t.task_id == task.task_id else None}, [])
+    chain.raw["owner"] = encode_queue([digest])
+    for m in miners.values():
+        m.spec_store = store
+    v.spec_store, v.deliveries, v.reports = store, str(tmp_path / "out"), str(tmp_path / "r.jsonl")
+    chain.now = 5
+    miners["honest"].step()
+    chain.now = WINDOW + 5
+    first = v.run_window(0)
+    miners["honest"].step()
+    chain.now = 2 * WINDOW + 1
+    second = v.run_window(1)
+    assert first["delivered"] and first["scores"] == {1: 0.5}
+    assert second["already_delivered"] and second["scores"] == {}
+    assert len(open(tmp_path / "r.jsonl").read().splitlines()) == 2

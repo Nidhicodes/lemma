@@ -105,6 +105,20 @@ class BittensorChain:
     def owner_hotkey(self) -> str:
         return self.sub.subnets.metagraph(self.netuid, commitments=False).owner_hotkey
 
+    def dequeue_spec(self, task_id: str) -> bool:
+        """Drop a solved customer spec from the on-chain queue. Only the owner hotkey can."""
+        from lemma.intake import decode_queue, encode_queue
+
+        owner = self.owner_hotkey()
+        if self.wallet.hotkeypub.ss58_address != owner:
+            return False
+        queue = decode_queue(self.commitment_of(owner))
+        kept = [d for d in queue if not task_id.startswith(f"cust_{d[:12]}")]
+        if kept == queue:
+            return False
+        self.publish_raw(encode_queue(kept))
+        return True
+
     def serve_endpoint(self, ip: str, port: int) -> None:
         self.sub.execute(self.bt.ServeAxon(netuid=self.netuid, ip=ip, port=port), self.wallet)
 

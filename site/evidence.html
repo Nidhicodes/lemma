@@ -1,0 +1,27 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Evidence · Lemma</title>
+<link rel=stylesheet href=style.css></head><body>
+<div class=bg><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class=grid></div></div>
+<header class=top><div class=in><a class=logo href=index.html><div class=mark>λ</div>Lemma</a><nav class=links><a href="index.html">Home</a><a href="problem.html">The problem</a><a href="solution.html">How Lemma fixes it</a><a href="live.html">Live network</a><a href="evidence.html" class=on>Evidence</a><a href="business.html">Business</a></nav></div></header>
+<main>
+<div class=phead><div class=eyebrow>Chapter 04 · Evidence</div>
+<h1>It works on <span class=grad>real code.</span></h1></div>
+<div class=plain><span class=lbl>In one line</span><div>Lemma proved a function from a library downloaded about 940 million times, and showed free AI can already handle the easy proofs, leaving the hard ones for paid experts.</div></div>
+<section class=reveal><div class=eyebrow>Real-world code</div><h2>We proved code millions already use</h2>
+<p class=sub>num-integer is a Rust library downloaded about 940 million times. It averages two numbers with a clever trick
+(the "careful way" from chapter 1). Lemma proved it correct for every input, and rejected the textbook version that overflows.</p>
+<div class=two>
+<div class=card><span class="tag ok">proven correct</span><pre style="margin-top:12px">(a &amp; b) + ((a ^ b) &gt;&gt; 1)</pre></div>
+<div class=card><span class="tag bad">rejected · overflows</span><pre style="margin-top:12px">(a + b) / 2</pre></div>
+</div></section>
+<section class=reveal><div class=eyebrow>Why a network is needed</div><h2>Free AI handles the easy work. Hard proofs earn the reward.</h2>
+<p class=sub>A free AI model (gpt-oss-120b) on Lemma's task set. The tiers it cannot finish are where skilled provers get paid.</p>
+<div class="card bars"><div class=bar><span class=mono>lean · easy</span><div class=track><div class=fill style="width:100%"></div></div><span class=mono>2/2</span></div><div class=bar><span class=mono>lean · medium</span><div class=track><div class=fill style="width:50%"></div></div><span class=mono>1/2</span></div><div class=bar><span class=mono>lean · hard</span><div class=track><div class=fill style="width:0%"></div></div><span class=mono>0/1</span></div><div class=bar><span class=mono>rust · easy</span><div class=track><div class=fill style="width:100%"></div></div><span class=mono>2/2</span></div><div class=bar><span class=mono>rust · medium</span><div class=track><div class=fill style="width:100%"></div></div><span class=mono>3/3</span></div><div class=bar><span class=mono>rust · hard</span><div class=track><div class=fill style="width:0%"></div></div><span class=mono>0/4</span></div></div></section>
+<section class=reveal><div class=cols3>
+<div class=card><div class="ic l">✓</div><b>160 automated tests</b><span>Every scoring rule and every cheat on the previous page is covered by a test.</span></div>
+<div class=card><div class="ic c">2</div><b>Two proof languages</b><span>Lean 4 for mathematics-style specs, Verus for real Rust code.</span></div>
+<div class=card><div class="ic p">⚖</div><b>Validators agree</b><span>Scoring uses only the checker's yes or no, so two referees on different machines reach the same result.</span></div>
+</div></section>
+<a class=next href="business.html"><div><span>Next chapter</span><b>Business</b></div><i>→</i></a>
+<footer>Built 2026-12-13 08:16 UTC from live chain state and run records. Lean 4 · Verus · Bittensor SDK v11.</footer>
+</main></body></html>

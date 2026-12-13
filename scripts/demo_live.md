@@ -3,7 +3,7 @@
 Four terminal tabs, all started from the repo root:
 
 ```
-cd /Users/sqnidhi/.kiro/crew/workspace/lemma
+cd lemma   # the repository root
 ```
 
 Chain limits read from 695: tempo 360 blocks, weights rate limit 100 blocks, commit-reveal

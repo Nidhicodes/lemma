@@ -208,3 +208,22 @@ def test_commits_survive_miners_moving_on_to_the_next_window():
     report = v.run_window(0)
     assert report["weights"] == {1: pytest.approx(1.0)}
     assert report["notes"]["cheat"].startswith("policy")
+
+
+@needs_lean
+def test_validator_stops_checking_after_the_first_valid_proof():
+    pool = [load_task("clamp")]
+    honest = reference_solution(pool[0])
+    solvers = {"cheat1": lambda t: reference.proof_hole(), "first": lambda t: honest}
+    for i in range(8):
+        solvers[f"late{i}"] = (lambda i: lambda t: honest + f"\ntheorem lm_v{i} : True := trivial\n")(i)
+    chain, miners, v = build(solvers, pool)
+    v.workers = 2
+    for i, hk in enumerate(solvers):
+        chain.now = 10 + i
+        miners[hk].step()
+    chain.now = WINDOW + 1
+    r = v.run_window(0)
+    assert r["commits"] == 10 and r["checks"] == 2      # cheat1 + first, then stop
+    assert r["weights"] == {2: pytest.approx(1.0)}      # uid 2 = first
+    assert r["notes"]["late7"].startswith("not checked")

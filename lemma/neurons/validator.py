@@ -8,15 +8,17 @@ import argparse
 import json
 from pathlib import Path
 import time
+import os
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from lemma.certificate import Certificate, checker_version, sha256_text
 from lemma.chain import BittensorChain, Chain
 from lemma.intake import SpecStore, decode_queue, deliver, spec_to_task
 from lemma.limits import CheckBudget
-from lemma.protocol import Commit, Reveal, Task, Verdict
-from lemma.scoring import score_task
+from lemma.protocol import Commit, Reveal, Task, Verdict, reveal_matches
+from lemma.scoring import score_task, tiebreak
 from lemma.tasks import base_id, load_pool, load_templates, task_for_seed, window_pool
 from lemma.verifier.lean_check import verify
 
@@ -57,6 +59,7 @@ class Validator:
     spec_store: SpecStore | None = None   # customer specs; queue is read from the owner's commitment
     deliveries: str | None = None         # where winning solutions and certificates are written
     reports: str | None = None            # append each window report here as one JSON line
+    workers: int = max(1, (os.cpu_count() or 2) // 2)   # parallel verifier processes
     fetch=staticmethod(fetch_reveal)
 
     def window_of(self, block: int) -> int:
@@ -83,9 +86,15 @@ class Validator:
         rollover = min(1 + ROLLOVER_STEP * self.unsolved_streak.get(base_id(task.task_id), 0), ROLLOVER_CAP)
         paid_task = Task(**{**task.__dict__, "difficulty": task.difficulty * rollover})
 
-        p_commits, p_reveals, verdicts, notes = [], [], {}, {}
-        for c in commits:
-            p_commits.append(Commit(c.hotkey, task.task_id, c.commitment, float(c.block)))
+        tie_seed = self.chain.block_hash(end - 1)
+        # Only the first valid proof is paid, so check commits in payout order, `workers` at a time,
+        # and stop at the first batch holding a valid one. Checking cost then scales with the
+        # invalid commits ahead of the winner, not with the number of miners.
+        commits.sort(key=lambda c: (c.block, tiebreak(tie_seed, c.commitment)))
+        p_commits = [Commit(c.hotkey, task.task_id, c.commitment, float(c.block)) for c in commits]
+        p_reveals, verdicts, notes = [], {}, {}
+        ready: list[tuple[str, str]] = []
+        for c, pc in zip(commits, p_commits):
             endpoint = self.reveal_endpoints.get(c.hotkey) or miners[c.hotkey].endpoint
             ok, why = self.budget.allowed(c.hotkey, task.timeout_s)
             if not ok:
@@ -95,14 +104,27 @@ class Validator:
             if got is None:
                 notes[c.hotkey] = "no reveal"
                 continue
-            solution, salt = got
-            p_reveals.append(Reveal(c.hotkey, task.task_id, solution, salt, float(end)))
-            v = verify(task, c.hotkey, solution)
-            self.budget.record(c.hotkey, v.check_seconds or task.timeout_s, v.reason.startswith("timeout"))
-            verdicts[c.hotkey] = v
-            notes[c.hotkey] = v.reason
+            reveal = Reveal(c.hotkey, task.task_id, got[0], got[1], float(end))
+            if not reveal_matches(pc, reveal):
+                notes[c.hotkey] = "reveal does not match commitment"
+                continue
+            p_reveals.append(reveal)
+            ready.append((c.hotkey, got[0]))
 
-        tie_seed = self.chain.block_hash(end - 1)
+        checks = 0
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            for i in range(0, len(ready), self.workers):
+                batch = ready[i:i + self.workers]
+                results = list(pool.map(lambda hs: verify(task, hs[0], hs[1]), batch))
+                checks += len(batch)
+                for (hk, _), v in zip(batch, results):
+                    self.budget.record(hk, v.check_seconds or task.timeout_s, v.reason.startswith("timeout"))
+                    verdicts[hk], notes[hk] = v, v.reason
+                if any(v.valid for v in results):
+                    for hk, _ in ready[i + self.workers:]:
+                        notes[hk] = "not checked: an earlier valid proof already won"
+                    break
+
         scores = score_task(paid_task, p_commits, p_reveals, verdicts, float(end), tie_seed)
         solved = any(v.valid for v in verdicts.values())
         key = base_id(task.task_id)
@@ -134,6 +156,7 @@ class Validator:
             "scores": {uid_of[hk]: s for hk, s in scores.items()}, "notes": notes, "weights": weights,
             "delivered": delivered, "already_delivered": already, "dequeued": dequeued,
             "lang": task.lang, "difficulty": task.difficulty, "at": int(time.time()),
+            "commits": len(commits), "checks": checks,
         }
         if self.reports:
             Path(self.reports).parent.mkdir(parents=True, exist_ok=True)
@@ -171,6 +194,7 @@ def main() -> None:
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     ap.add_argument("--spec-store", help="directory or URL of customer specs")
     ap.add_argument("--deliveries", default="work/deliveries", help="where to write solved customer specs")
+    ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--reports", default="work/reports.jsonl", help="append window reports here")
     ap.add_argument("--reveal", action="append", default=[], help="hotkey=ip:port override, repeatable")
     a = ap.parse_args()
@@ -180,7 +204,7 @@ def main() -> None:
                   window_blocks=a.window_blocks, reveal_endpoints=overrides,
                   templates=load_templates(),
                   spec_store=SpecStore(a.spec_store) if a.spec_store else None, deliveries=a.deliveries,
-                  reports=a.reports)
+                  reports=a.reports, workers=a.workers)
     v.loop()
 
 

@@ -123,9 +123,14 @@ def main() -> None:
     ap.add_argument("--solver", choices=["reference", "llm", "cheat"], default="llm")
     ap.add_argument("--include-fixed", action="store_true", help="also schedule the public demo tasks")
     ap.add_argument("--spec-store", help="directory or URL of customer specs")
+    ap.add_argument("--external-ip", help="publish ip:--port on chain so validators can reach the reveal server "
+                                          "(requires --bind 0.0.0.0 and an open port)")
     a = ap.parse_args()
 
     chain = BittensorChain(a.netuid, a.network, a.wallet, a.hotkey)
+    if a.external_ip:
+        chain.serve_endpoint(a.external_ip, a.port)
+        print(f"published reveal endpoint {a.external_ip}:{a.port} on chain", flush=True)
     solver = {"reference": reference_solution, "llm": llm_solver, "cheat": cheat_solver}[a.solver]
     fixed = load_pool() if a.include_fixed else []
     miner = Miner(chain, chain.wallet.hotkeypub.ss58_address, fixed, solver, a.window_blocks, load_templates())

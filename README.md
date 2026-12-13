@@ -1,7 +1,7 @@
 # Lemma
 
 A Bittensor subnet whose commodity is code with a machine-checked proof of correctness, in
-Rust (checked by Verus) or Lean 4. See `PROPOSAL.md` for the design. Testnet: **NetUID 695**.
+Rust (checked by Verus) or Lean 4. See [docs/DESIGN.md](docs/DESIGN.md) for the design and roadmap, and [docs/MINING.md](docs/MINING.md) to run a miner. Testnet: **NetUID 695**.
 
 ## Try it
 
